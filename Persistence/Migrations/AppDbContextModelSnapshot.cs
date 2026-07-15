@@ -17,7 +17,7 @@ namespace Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "7.0.16")
+                .HasAnnotation("ProductVersion", "8.0.28")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -161,6 +161,9 @@ namespace Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int?>("PaidByUserId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("PaidDate")
                         .HasColumnType("datetime2");
 
@@ -175,12 +178,53 @@ namespace Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ContractId", "Period")
                         .IsUnique();
 
                     b.ToTable("ChargeCycles");
+                });
+
+            modelBuilder.Entity("Domain.Entities.ChargeCycleShare", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("ChargeCycleId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ConfirmedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("PaidDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChargeCycleId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("ChargeCycleShares");
                 });
 
             modelBuilder.Entity("Domain.Entities.Expense", b =>
@@ -807,7 +851,19 @@ namespace Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AccountingMode")
+                        .HasColumnType("int");
+
                     b.Property<int>("AmountMode")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CollectionStartDay")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedByUserId")
                         .HasColumnType("int");
 
                     b.Property<int?>("DueDay")
@@ -823,6 +879,10 @@ namespace Persistence.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<string>("ParticipantsJson")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<int>("PayerUserId")
                         .HasColumnType("int");
 
@@ -835,6 +895,11 @@ namespace Persistence.Migrations
                     b.Property<string>("StartMonth")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
 
                     b.Property<int>("Type")
                         .HasColumnType("int");
@@ -992,6 +1057,17 @@ namespace Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Contract");
+                });
+
+            modelBuilder.Entity("Domain.Entities.ChargeCycleShare", b =>
+                {
+                    b.HasOne("Domain.Entities.ChargeCycle", "ChargeCycle")
+                        .WithMany("Shares")
+                        .HasForeignKey("ChargeCycleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChargeCycle");
                 });
 
             modelBuilder.Entity("Domain.Entities.Expense", b =>
@@ -1247,6 +1323,11 @@ namespace Persistence.Migrations
                 {
                     b.Navigation("Documents");
 
+                    b.Navigation("Shares");
+                });
+
+            modelBuilder.Entity("Domain.Entities.ChargeCycle", b =>
+                {
                     b.Navigation("Shares");
                 });
 
