@@ -541,7 +541,7 @@ namespace Persistence.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("sysutcdatetime()");
 
-                    b.Property<int>("ExpenseId")
+                    b.Property<int?>("ExpenseId")
                         .HasColumnType("int");
 
                     b.Property<int>("FromUserId")
@@ -572,6 +572,9 @@ namespace Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<int?>("SourcePaymentId")
+                        .HasColumnType("int");
+
                     b.Property<int>("ToUserId")
                         .HasColumnType("int");
 
@@ -582,6 +585,11 @@ namespace Persistence.Migrations
 
                     b.HasIndex("ExpenseId")
                         .HasDatabaseName("IX_Ledger_Expense");
+
+                    b.HasIndex("SourcePaymentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Ledger_SourcePayment")
+                        .HasFilter("[SourcePaymentId] IS NOT NULL");
 
                     b.HasIndex("HouseId", "PostDate")
                         .HasDatabaseName("IX_Ledger_House_Post");
@@ -893,6 +901,10 @@ namespace Persistence.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("ParticipantsJson")
                         .HasMaxLength(2000)
@@ -1248,8 +1260,12 @@ namespace Persistence.Migrations
                     b.HasOne("Domain.Entities.Expense", null)
                         .WithMany()
                         .HasForeignKey("ExpenseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Domain.Entities.Payment", null)
+                        .WithMany()
+                        .HasForeignKey("SourcePaymentId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Domain.Entities.Payment", b =>
