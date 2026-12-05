@@ -1,68 +1,52 @@
 # Roomora Backend
 
-Roomora'nin backend servisi; kimlik dogrulama, ev ve uye yonetimi, harcama akislari, duzenli gider planlari, odemeler ve borc-alacak hesaplarini tek bir API altinda toplar.
+Roomora'nın ASP.NET Core API'si. Ev arkadaşları ve birlikte seyahat eden gruplar ortak harcamaları kaydeder, fiş kalemlerini paylaşır ve kimin kime ne kadar borçlu olduğunu görebilir. API ayrıca üyelik ve davetleri, düzenli giderleri, taksitleri ve ödeme onaylarını yönetir.
 
-Yapi, is kurallarini ve veri erisimini ayri katmanlarda tutan bir Clean Architecture duzeni uzerine kuruludur. Ama amac yalnizca teknik olarak duzgun olmak degil; urun tarafinda hizli ilerlerken bakimi da kolay tutmaktir.
+## Mimari
 
-## Sorumluluklar
+```mermaid
+flowchart LR
+    Mobile["Roomora Mobile"] --> Api["ASP.NET Core API"]
+    Api --> App["Application · MediatR / FluentValidation"]
+    App --> Domain["Domain · ev, harcama, fiş, borç kaydı"]
+    App --> Repos["Repository arayüzleri"]
+    Repos -. "EF Core ile uygulanır" .-> Data["Persistence"]
+    Api --> Data
+    Data --> Sql[("SQL Server")]
+    Api --> Ocr["Roomora OCR · FastAPI"]
+```
 
-- Auth ve JWT tabanli oturum yonetimi
-- Ev olusturma, uye daveti ve grup akislari
-- Harcama olusturma, guncelleme ve silme
-- Duzensiz gider, duzenli gider ve taksitli plan senaryolari
-- Ledger tabanli borc-alacak hesaplamalari
-- Odeme ve onay mekanizmalari
-- Fis, belge ve destekleyici servis akislari
+`EvArkadasim.API` HTTP isteklerini, JWT ile kimlik doğrulamayı ve fiş akışını yönetir. `Application` katmanındaki komut ve sorgu işleyicileri gider ve ödeme kurallarını uygular. `Persistence` veri erişim arayüzlerini EF Core ile gerçekleştirir. `Domain` iş modelini, `Core` ortak altyapıyı barındırır.
 
-## Teknoloji
+Fiş tarandığında API, OCR çıktısını düzenlenebilir fiş kalemleri olarak kaydeder. Kullanıcı kalemleri ev üyelerine atar. Harcamaya dönüştürme sırasında API toplamı ve kalem paylarını doğrular. Fişin harcamaya bağlanması ve borç kayıtlarının oluşturulması aynı veritabanı işleminin parçasıdır.
 
-- .NET 8
-- ASP.NET Core Web API
-- Entity Framework Core
-- SQL Server
-- MediatR
-- FluentValidation
+[Fiş akışı](EvArkadasim.API/Controllers/ReceiptsController.cs) · [Harcama ve borç kayıtları](Application/Features/Expenses/Commands/CreateExpense/CreateExpenseCommandHandler.cs)
 
-## Yerel Calistirma
+## Yerel geliştirme
+
+.NET 8 SDK, SQL Server ve Git gerekir. [Yerel yapılandırma örneğini](EvArkadasim.API/appsettings.Local.example.json) `EvArkadasim.API/appsettings.Local.json` olarak kopyalayın ve bağlantı, JWT, SMTP ve OCR ayarlarını ortamınıza göre doldurun.
 
 ```bash
-dotnet restore
-dotnet build
+dotnet restore EvArkadasim.sln
+dotnet build EvArkadasim.sln
 dotnet run --project EvArkadasim.API
 ```
 
-Gercek cihaz testi icin API gelistirme ortaminda `0.0.0.0:5118` uzerinden dinler. Yerel baglanti, JWT, SMTP ve OCR degerlerini Git'e eklenmeyen `EvArkadasim.API/appsettings.Local.json` dosyasinda tanimlayin.
+Geliştirme profilinde Swagger arayüzü `http://localhost:5118/swagger` adresinde açılır. Docker kurulumu için API reposunun kökünde şu komutları çalıştırın. Compose, OCR kaynağını komşu `EvArkadasimOcr` dizininde arar.
 
-Tekrar calistirilabilir temel API kontrolu:
-
-```powershell
-.\scripts\smoke-test.ps1 -Email <test-email> -Password <test-password> -UserId <id> -HouseId <id>
-```
-
-Tum bagimliliklari Docker ile calistirmak:
-
-```powershell
+```bash
+git clone https://github.com/taopato/RoomoraOCR.git ../EvArkadasimOcr
 docker compose -f compose.local.yml up --build
 ```
 
-Blue-green production yayini, rollback ve yedekleme akisi icin
-[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) belgesine bakin.
+## Kontroller ve dağıtım
 
-## Uretim
+```bash
+dotnet run --project Tests/ShareAllocationSmoke
+dotnet run --project Tests/ReceiptPartsSmoke
+dotnet run --project Tests/ExpenseValidationSmoke
+```
 
-- Tum `CHANGE_ME` degerlerini ortam degiskenleriyle saglayin.
-- API'yi TLS sonlandiran bir reverse proxy arkasinda yayinlayin.
-- `privacy.html` ve `account-deletion.html` adreslerinin herkese acik oldugunu dogrulayin.
-- SMTP parolasini ve OCR anahtarini yalnizca sunucu secret yonetiminde saklayin.
+Çalışan API üzerinde temel uçtan uca kontrol için [smoke-test.ps1](scripts/smoke-test.ps1) betiği test hesabı, kullanıcı kimliği ve ev kimliği alır. [Dağıtım kılavuzu](docs/DEPLOYMENT.md) veritabanı geçişlerini, blue-green dağıtımı, geri almayı ve yedeklemeyi açıklar.
 
-## Katmanlar
-
-- `EvArkadasim.API`: controller, middleware ve uygulama girisi
-- `Application`: command-query akislari ve is kurallari
-- `Persistence`: veritabani, EF Core ve repository katmani
-- `Domain`: entity ve enum tanimlari
-- `Core`: ortak yardimci yapilar ve guvenlik bilesenleri
-
-## Yaklasim
-
-Bu repo, urun ihtiyaclarina gore buyuyen ama dagilmamaya calisan bir backend yapisi sunar. Kodun amaci yalnizca endpoint acmak degil; kullanicinin gercekte yasadigi senaryolari guvenilir sekilde tasimaktir.
+[Roomora Mobile](https://github.com/taopato/RoomoraMobile) · [Roomora OCR](https://github.com/taopato/RoomoraOCR)
