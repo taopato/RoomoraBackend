@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Domain.Entities;
 using Domain.Enums;
 using Persistence.Configurations; // <-- eklendi
@@ -37,6 +37,7 @@ namespace Persistence.Contexts
         public DbSet<RefreshToken> RefreshTokens { get; set; } = null!;
         public DbSet<QuickExpenseTemplate> QuickExpenseTemplates { get; set; } = null!;
         public DbSet<PushDevice> PushDevices { get; set; } = null!;
+        public DbSet<UserNotification> UserNotifications { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -180,6 +181,19 @@ namespace Persistence.Contexts
                 device.HasIndex(x => x.ExpoPushToken).IsUnique();
                 device.HasIndex(x => new { x.UserId, x.IsActive });
                 device.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<UserNotification>(notification =>
+            {
+                notification.Property(x => x.Category).HasMaxLength(16).IsRequired();
+                notification.Property(x => x.Title).HasMaxLength(200).IsRequired();
+                notification.Property(x => x.Body).HasMaxLength(500).IsRequired();
+                notification.Property(x => x.TitleEn).HasMaxLength(200).IsRequired();
+                notification.Property(x => x.BodyEn).HasMaxLength(500).IsRequired();
+                notification.Property(x => x.DataJson).HasMaxLength(1000);
+                notification.Property(x => x.CreatedAt).HasDefaultValueSql("sysutcdatetime()");
+                notification.HasIndex(x => new { x.UserId, x.CreatedAt });
+                notification.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             });
 
             modelBuilder.Entity<Expense>()
