@@ -82,7 +82,9 @@ namespace WebAPI.Controllers
             var currentUserId = GetCurrentUserId();
             if (currentUserId is null) return Unauthorized();
             if (!await CanAccessExpenseAsync(expenseId, currentUserId.Value)) return Forbid();
+            var before = await _activityNotifications.CaptureExpenseAsync(expenseId);
             await _mediator.Send(new DeleteExpenseCommand { ExpenseId = expenseId });
+            if (before is not null) await _activityNotifications.NotifyExpenseChangedAsync(before, currentUserId.Value, deleted: true);
             return Ok(new { isSuccess = true, message = "Harcama başarıyla silindi." });
         }
 
@@ -92,11 +94,13 @@ namespace WebAPI.Controllers
             var currentUserId = GetCurrentUserId();
             if (currentUserId is null) return Unauthorized();
             if (!await CanAccessExpenseAsync(expenseId, currentUserId.Value)) return Forbid();
+            var before = await _activityNotifications.CaptureExpenseAsync(expenseId);
             await _mediator.Send(new UpdateExpenseCommand
             {
                 ExpenseId = expenseId,
                 Dto = dto
             });
+            if (before is not null) await _activityNotifications.NotifyExpenseChangedAsync(before, currentUserId.Value, deleted: false);
             return Ok(new { isSuccess = true, message = "Harcama başarıyla güncellendi." });
         }
 

@@ -13,6 +13,8 @@ namespace Application.Features.Expenses.Dtos
         public int OdeyenUserId { get; set; }
         public int KaydedenUserId { get; set; }
         public DateTime KayitTarihi { get; set; }
+        // Uygulamaya girildiği gerçek an; eski kayıtlarda yaklaşık değerdir
+        public DateTime? RecordedAt { get; set; }
         public string OdeyenKullaniciAdi { get; set; } = string.Empty;
         public string KaydedenKullaniciAdi { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;

@@ -74,6 +74,7 @@ namespace Application.Features.Expenses.Commands.CreateIrregularExpense
                 OdeyenUserId = m.OdeyenUserId,
                 KaydedenUserId = m.KaydedenUserId,
                 KayitTarihi = postDate,
+                RecordedAt = DateTime.UtcNow,
                 IsActive = true,
 
                 Type = ExpenseType.Irregular,

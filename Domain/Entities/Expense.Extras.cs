@@ -47,5 +47,8 @@ namespace Domain.Entities
 
 
         public DateTime? UpdatedAt { get; set; }
+
+        /// <summary>Kaydın uygulamaya girildiği gerçek an (UTC). CreatedDate kullanıcının seçtiği gider/fatura tarihidir.</summary>
+        public DateTime? RecordedAt { get; set; }
     }
 }
