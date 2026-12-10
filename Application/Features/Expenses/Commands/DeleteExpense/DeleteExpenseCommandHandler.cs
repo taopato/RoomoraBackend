@@ -1,4 +1,5 @@
-﻿using MediatR;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
 using Application.Services.Repositories;
 
 namespace Application.Features.Expenses.Commands.DeleteExpense
@@ -19,23 +20,36 @@ namespace Application.Features.Expenses.Commands.DeleteExpense
             var e = await _expenseRepo.GetByIdAsync(request.ExpenseId)
                     ?? throw new KeyNotFoundException("Expense not found");
 
+            // Taksitli/düzenli plan ana kaydı silinirse tüm aktif taksitleri de birlikte kapanır;
+            // aksi halde çocuk taksitler borç yazmaya devam ederdi.
+            var children = await _expenseRepo.Query()
+                .Where(child => child.ParentExpenseId == e.Id && child.IsActive)
+                .ToListAsync(ct);
+            var expenseIds = children.Select(child => child.Id).Append(e.Id).ToList();
+
             var paidLines = await _ledgerRepo.GetListAsync(
-                line => line.ExpenseId == e.Id && line.IsActive && line.PaidAmount > 0m,
+                line => line.ExpenseId.HasValue && expenseIds.Contains(line.ExpenseId.Value) && line.IsActive && line.PaidAmount > 0m,
                 ct);
             if (paidLines.Any())
             {
-                throw new InvalidOperationException(
-                    "Bu harcamaya ait ödeme bulunduğu için kayıt silinemez.");
+                throw new InvalidOperationException(children.Count > 0
+                    ? "Bu planın ödemesi yapılmış taksitleri olduğu için plan silinemez. Ödenmemiş taksitleri tek tek silebilirsin."
+                    : "Bu harcamaya ait ödeme bulunduğu için kayıt silinemez.");
             }
 
-            // SOFT DELETE
-            e.IsActive = false;
-            e.UpdatedAt = DateTime.UtcNow;
-            await _expenseRepo.UpdateAsync(e);
+            var now = DateTime.UtcNow;
+            foreach (var item in children.Append(e))
+            {
+                // SOFT DELETE
+                item.IsActive = false;
+                item.UpdatedAt = now;
+                await _expenseRepo.UpdateAsync(item);
+            }
             await _expenseRepo.SaveChangesAsync();
 
             // Ledger satırlarını da pasif yap (varsa)
-            await _ledgerRepo.SoftDeleteByExpenseIdAsync(e.Id, ct);
+            foreach (var id in expenseIds)
+                await _ledgerRepo.SoftDeleteByExpenseIdAsync(id, ct);
             await _ledgerRepo.SaveChangesAsync();
 
             return Unit.Value;
