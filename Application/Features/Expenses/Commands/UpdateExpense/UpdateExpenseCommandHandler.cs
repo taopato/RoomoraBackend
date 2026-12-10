@@ -219,6 +219,8 @@ namespace Application.Features.Expenses.Commands.UpdateExpense
             IReadOnlyList<(int UserId, decimal Amount)> sharedShares,
             List<PersonalExpenseDto> personalItems)
         {
+            var isPlanned = expense.ParentExpenseId.HasValue || (expense.InstallmentCount ?? 0) > 0;
+            var ledgerPostDate = !isPlanned && expense.PostDate > DateTime.UtcNow ? DateTime.UtcNow : expense.PostDate;
             var result = new List<LedgerLine>();
 
             foreach (var share in sharedShares)
@@ -232,7 +234,7 @@ namespace Application.Features.Expenses.Commands.UpdateExpense
                     FromUserId = share.UserId,
                     ToUserId = expense.OdeyenUserId,
                     Amount = share.Amount,
-                    PostDate = expense.PostDate,
+                    PostDate = ledgerPostDate,
                     IsActive = true,
                     CreatedAt = DateTime.UtcNow
                 });
@@ -249,7 +251,7 @@ namespace Application.Features.Expenses.Commands.UpdateExpense
                     FromUserId = personal.UserId,
                     ToUserId = expense.OdeyenUserId,
                     Amount = personal.Tutar,
-                    PostDate = expense.PostDate,
+                    PostDate = ledgerPostDate,
                     IsActive = true,
                     CreatedAt = DateTime.UtcNow
                 });

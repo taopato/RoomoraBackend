@@ -178,6 +178,9 @@ namespace Application.Features.Expenses.Commands.CreateExpense
             List<PersonalExpenseDto> personalItems)
         {
             var result = new List<LedgerLine>();
+            // Tekil harcamada borç hemen geçerli olmalı: fatura ekranı günü 12:00 UTC gönderdiği için
+            // bugünkü kayıt aksi halde TR 15:00'e kadar borç toplamına girmiyordu.
+            var ledgerPostDate = expense.PostDate > DateTime.UtcNow ? DateTime.UtcNow : expense.PostDate;
             foreach (var kvp in sharedShares)
             {
                 if (kvp.UserId == payerUserId || kvp.Amount <= 0) continue;
@@ -189,7 +192,7 @@ namespace Application.Features.Expenses.Commands.CreateExpense
                     FromUserId = kvp.UserId,
                     ToUserId = payerUserId,
                     Amount = kvp.Amount,
-                    PostDate = expense.PostDate,
+                    PostDate = ledgerPostDate,
                     IsActive = true,
                     CreatedAt = DateTime.UtcNow
                 });
@@ -206,7 +209,7 @@ namespace Application.Features.Expenses.Commands.CreateExpense
                     FromUserId = personal.UserId,
                     ToUserId = payerUserId,
                     Amount = personal.Tutar,
-                    PostDate = expense.PostDate,
+                    PostDate = ledgerPostDate,
                     IsActive = true,
                     CreatedAt = DateTime.UtcNow
                 });
