@@ -46,6 +46,10 @@ namespace Persistence.Services
                 .ToListAsync(cancellationToken);
             _dbContext.Invitations.RemoveRange(invitations);
             _dbContext.VerificationCodes.RemoveRange(verificationCodes);
+            var notifications = await _dbContext.UserNotifications
+                .Where(x => x.UserId == userId)
+                .ToListAsync(cancellationToken);
+            _dbContext.UserNotifications.RemoveRange(notifications);
 
             user.FirstName = "Silinmiş";
             user.LastName = "Kullanıcı";

@@ -1,4 +1,4 @@
-﻿// Application/Features/Houses/Dtos/MemberDebtDto.cs
+// Application/Features/Houses/Dtos/MemberDebtDto.cs
 namespace Application.Features.Houses.Dtos
 {
     public class MemberDebtDto
@@ -7,6 +7,8 @@ namespace Application.Features.Houses.Dtos
         public string FullName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string? ProfileImageUrl { get; set; }
+        // Yalnızca aynı evin aktif üyelerine döner; ev arkadaşının sana ödeme yapmasını kolaylaştırır
+        public string? Iban { get; set; }
         public decimal Alacak { get; set; }
         public decimal Borc { get; set; }
         

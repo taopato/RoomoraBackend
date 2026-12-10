@@ -30,6 +30,9 @@ public sealed class ExpoPushNotificationService : IPushNotificationService
         object? data = null,
         CancellationToken ct = default)
     {
+        // Telefona ulaşmasa bile (izin kapalı, cihaz yok) bildirim uygulama içinde görülebilsin
+        await RecordAsync(userId, category, title, body, titleEn, bodyEn, data, ct);
+
         try
         {
             var devices = await _db.PushDevices
@@ -179,5 +182,51 @@ public sealed class ExpoPushNotificationService : IPushNotificationService
         return ticketOrReceipt.TryGetProperty("message", out var message) && message.GetString() is { Length: > 0 } text
             ? text[..Math.Min(text.Length, 160)]
             : "Unknown";
+    }
+
+    private static string Clip(string? value, int max) =>
+        string.IsNullOrEmpty(value) ? string.Empty : value.Length <= max ? value : value[..max];
+
+    private async Task RecordAsync(
+        int userId, string category, string title, string body, string titleEn, string bodyEn, object? data, CancellationToken ct)
+    {
+        Domain.Entities.UserNotification? entry = null;
+        try
+        {
+            string? dataJson = null;
+            int? houseId = null;
+            if (data is not null)
+            {
+                dataJson = JsonSerializer.Serialize(data);
+                using var parsed = JsonDocument.Parse(dataJson);
+                if (parsed.RootElement.ValueKind == JsonValueKind.Object
+                    && parsed.RootElement.TryGetProperty("houseId", out var house)
+                    && house.ValueKind == JsonValueKind.Number
+                    && house.TryGetInt32(out var id))
+                {
+                    houseId = id;
+                }
+            }
+
+            entry = new Domain.Entities.UserNotification
+            {
+                UserId = userId,
+                HouseId = houseId,
+                Category = Clip(category, 16),
+                Title = Clip(title, 200),
+                Body = Clip(body, 500),
+                TitleEn = Clip(titleEn, 200),
+                BodyEn = Clip(bodyEn, 500),
+                DataJson = dataJson is { Length: <= 1000 } ? dataJson : null,
+                CreatedAt = DateTime.UtcNow,
+            };
+            _db.UserNotifications.Add(entry);
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            if (entry is not null) _db.Entry(entry).State = EntityState.Detached;
+            _logger.LogWarning(ex, "Could not record in-app notification for user {UserId}", userId);
+        }
     }
 }

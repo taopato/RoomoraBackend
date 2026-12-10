@@ -58,6 +58,7 @@ namespace Application.Features.Houses.Queries.GetHouseMembersWithDebts
                     FullName = $"{member.User.FirstName} {member.User.LastName}",
                     Email = member.User.Email,
                     ProfileImageUrl = member.User.ProfileImageUrl,
+                    Iban = member.User.Iban,
                     Alacak = alacak,
                     Borc = borc
                 });
