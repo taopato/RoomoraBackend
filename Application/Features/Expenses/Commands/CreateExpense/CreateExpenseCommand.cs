@@ -48,5 +48,8 @@ namespace Application.Features.Expenses.Commands.CreateExpense
         // 🔸 Kategori (FE iki yoldan birini gönderebilir)
         public ExpenseCategory? Category { get; set; }
         public int? CategoryId { get; set; }
+
+        // Aynı plan zaten varken kullanıcı bilerek ikinci bir plan eklemek isterse true gönderilir
+        public bool AllowDuplicate { get; set; }
     }
 }

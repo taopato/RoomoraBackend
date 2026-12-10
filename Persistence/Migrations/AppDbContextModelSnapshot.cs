@@ -304,6 +304,9 @@ namespace Persistence.Migrations
                     b.Property<short?>("PreShareDays")
                         .HasColumnType("smallint");
 
+                    b.Property<DateTime?>("RecordedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid?>("RecurrenceBatchKey")
                         .HasColumnType("uniqueidentifier");
 

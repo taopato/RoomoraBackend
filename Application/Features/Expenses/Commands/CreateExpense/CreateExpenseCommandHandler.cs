@@ -10,6 +10,7 @@ using Application.Services.Repositories;
 using Domain.Entities;
 using Domain.Enums;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Expenses.Commands.CreateExpense
 {
@@ -240,6 +241,7 @@ namespace Application.Features.Expenses.Commands.CreateExpense
                 OdeyenUserId = payerUserId,
                 KaydedenUserId = creatorUserId,
                 CreatedDate = whenUtc,
+                RecordedAt = DateTime.UtcNow,
                 IsActive = true,
                 Description = description ?? string.Empty,
                 Note = request.Note ?? request.Aciklama ?? request.Description,
@@ -338,14 +340,37 @@ namespace Application.Features.Expenses.Commands.CreateExpense
             var cat = ResolveCategoryNonNull(request);
             var title = ResolveTitle(request);
 
+            var activeMembers = (await _houseMemberRepo.GetActiveUserIdsAsync(request.HouseId, ct))?.Distinct().OrderBy(x => x).ToList() ?? new();
             List<int> participants;
             if (request.Participants != null && request.Participants.Count > 0)
-                participants = request.Participants.Distinct().OrderBy(x => x).ToList();
+                participants = request.Participants.Where(id => id > 0).Distinct().OrderBy(x => x).ToList();
             else
-                participants = (await _houseMemberRepo.GetActiveUserIdsAsync(request.HouseId, ct))?.Distinct().OrderBy(x => x).ToList() ?? new();
+                participants = activeMembers;
 
             if (participants.Count == 0)
                 throw new InvalidOperationException("Aktif ev üyesi bulunamadı.");
+            if (participants.Any(id => !activeMembers.Contains(id)))
+                throw new InvalidOperationException("Seçilen katılımcılardan biri bu evin aktif üyesi değil.");
+
+            var payerId = request.OdeyenUserId > 0 ? request.OdeyenUserId : request.KaydedenUserId;
+            if (!request.AllowDuplicate)
+            {
+                // Plan kaydedildikten sonra ilk taksit ileri tarihli olduğu için kullanıcılar planı görmeyip tekrar ekleyebiliyor
+                var existing = await _expenseRepository.Query()
+                    .AsNoTracking()
+                    .Where(item => item.HouseId == request.HouseId
+                        && item.IsActive
+                        && item.ParentExpenseId == null
+                        && item.InstallmentCount == count
+                        && item.Tutar == total
+                        && item.OdeyenUserId == payerId
+                        && item.PlanStartMonth == startMonthUtc
+                        && item.Children.Any(child => child.IsActive))
+                    .Select(item => new { item.Id, item.Description })
+                    .FirstOrDefaultAsync(ct);
+                if (existing != null)
+                    throw new DuplicatePlanException(existing.Id, existing.Description);
+            }
 
             // Aşağı yuvarlanır ki son taksit hiçbir zaman negatif kalmasın
             var monthly = Math.Floor(total * 100m / count) / 100m;

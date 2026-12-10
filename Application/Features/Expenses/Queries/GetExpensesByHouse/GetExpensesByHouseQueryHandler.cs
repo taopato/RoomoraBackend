@@ -24,14 +24,25 @@ namespace Application.Features.Expenses.Queries.GetExpensesByHouse
         {
             var list = await _repo.GetByHouseIdAsync(request.HouseId);
             var dtoList = new List<ExpenseListDto>();
+            // Her harcama için iki ayrı kullanıcı sorgusu yerine aynı kişiyi bir kez yükle
+            var users = new Dictionary<int, User?>();
+            async Task<User?> UserAsync(int id)
+            {
+                if (!users.TryGetValue(id, out var user))
+                {
+                    user = await _userRepo.GetByIdAsync(id);
+                    users[id] = user;
+                }
+                return user;
+            }
             foreach (var e in list)
             {
                 // 🔹 Soft-deleted olanları listeleme
                 if (!e.IsActive) continue;
 
                 var dto = ExpenseDtoMapper.ToListDto(e);
-                var payer = await _userRepo.GetByIdAsync(e.OdeyenUserId);
-                var creator = await _userRepo.GetByIdAsync(e.KaydedenUserId);
+                var payer = await UserAsync(e.OdeyenUserId);
+                var creator = await UserAsync(e.KaydedenUserId);
 
                 dto.OdeyenKullaniciAdi = payer is null ? "" : $"{payer.FirstName} {payer.LastName}";
                 dto.KaydedenKullaniciAdi = creator is null ? "" : $"{creator.FirstName} {creator.LastName}";

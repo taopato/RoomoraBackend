@@ -130,6 +130,7 @@ namespace Application.Features.Expenses.Commands.UpdateExpense
             if (!string.IsNullOrWhiteSpace(incomingDesc))
                 expense.Note = incomingDesc;
 
+            expense.UpdatedAt = DateTime.UtcNow;
             await _repo.UpdateAsync(expense);
 
             foreach (var personal in expense.PersonalExpenses.ToList())

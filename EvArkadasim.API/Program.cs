@@ -300,6 +300,19 @@ app.UseExceptionHandler(exceptionApp =>
             return;
         }
 
+        if (exception is Application.Features.Expenses.DuplicatePlanException duplicatePlan)
+        {
+            context.Response.StatusCode = StatusCodes.Status409Conflict;
+            await context.Response.WriteAsJsonAsync(new
+            {
+                code = "duplicatePlan",
+                message = duplicatePlan.Message,
+                existingPlanId = duplicatePlan.ExistingPlanId,
+                existingTitle = duplicatePlan.ExistingTitle
+            });
+            return;
+        }
+
         if (exception is InvalidOperationException invalidOperationException)
         {
             context.Response.StatusCode = StatusCodes.Status400BadRequest;

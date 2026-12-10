@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using Domain.Entities;
+using EvArkadasim.API.Services.Notifications;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -55,10 +56,12 @@ public class RecurringChargesController : ControllerBase
 {
     private static readonly TimeSpan TurkeyOffset = TimeSpan.FromHours(3);
     private readonly AppDbContext _db;
+    private readonly HouseActivityNotificationService _activityNotifications;
 
-    public RecurringChargesController(AppDbContext db)
+    public RecurringChargesController(AppDbContext db, HouseActivityNotificationService activityNotifications)
     {
         _db = db;
+        _activityNotifications = activityNotifications;
     }
 
     [HttpPost]
@@ -121,6 +124,8 @@ public class RecurringChargesController : ControllerBase
 
         var cycle = await EnsureCurrentCycleAsync(plan, now, ct);
         var names = await GetUserNamesAsync(request.HouseId, ct);
+        await _activityNotifications.NotifyScheduledChargeCreatedAsync(
+            request.HouseId, currentUserId.Value, participants, plan.Title, plan.FixedAmount ?? 0m);
         return Ok(new { isSuccess = true, data = BuildPlanDto(plan, cycle, names, currentUserId.Value, now) });
     }
 
