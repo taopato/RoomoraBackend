@@ -104,6 +104,31 @@ namespace WebAPI.Controllers
             return Ok(new { isSuccess = true, message = "Harcama başarıyla güncellendi." });
         }
 
+        public sealed class SetExpenseCategoryRequest
+        {
+            public int Category { get; set; }
+        }
+
+        // Yalnızca kategoriyi değiştirir (tutar, paylar ve borç satırları aynı kalır).
+        // Faturalar ekranında "Diğer" olarak girilmiş bir su faturasını Su olarak işaretlemek için.
+        [HttpPatch("{expenseId:int}/Category")]
+        public async Task<IActionResult> SetCategory(int expenseId, [FromBody] SetExpenseCategoryRequest request)
+        {
+            var currentUserId = GetCurrentUserId();
+            if (currentUserId is null) return Unauthorized();
+            if (!Enum.IsDefined(typeof(Domain.Enums.ExpenseCategory), (byte)Math.Clamp(request.Category, 0, 255))
+                || request.Category is < 0 or > 255)
+                return BadRequest(new { message = "Geçersiz kategori." });
+            if (!await CanAccessExpenseAsync(expenseId, currentUserId.Value)) return Forbid();
+
+            var expense = await _dbContext.Expenses.FirstOrDefaultAsync(x => x.Id == expenseId && x.IsActive);
+            if (expense is null) return NotFound();
+            expense.Category = (Domain.Enums.ExpenseCategory)(byte)request.Category;
+            expense.UpdatedAt = DateTime.UtcNow;
+            await _dbContext.SaveChangesAsync();
+            return Ok(new { isSuccess = true, expenseId, category = request.Category });
+        }
+
         [HttpPost("CreateIrregular")]
         public async Task<IActionResult> CreateIrregular([FromBody] CreateIrregularExpenseRequest model)
         {
