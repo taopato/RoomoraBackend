@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -122,7 +122,7 @@ namespace Application.Features.Expenses.Commands.CreateIrregularExpense
                     FromUserId = uid,
                     ToUserId = m.OdeyenUserId,
                     Amount = amount,
-                    PostDate = postDate,
+                    PostDate = postDate > DateTime.UtcNow ? DateTime.UtcNow : postDate,
                     IsActive = true,
                     CreatedAt = DateTime.UtcNow
                 });
