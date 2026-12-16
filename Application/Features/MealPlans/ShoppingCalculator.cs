@@ -131,6 +131,7 @@ public static class ShoppingCalculator
                 Name = ingredient.Name,
                 Grams = item.Grams,
                 Amount = ShoppingMath.FormatNeed(ingredient, item.Grams),
+                GramsPerUnit = ingredient.Unit == "adet" && ingredient.GramsPerUnit > 0 && ingredient.Kind != "herb" ? ingredient.GramsPerUnit : null,
             });
         }
 

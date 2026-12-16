@@ -121,6 +121,8 @@ public sealed class RecipeCardItem
     public string Name { get; set; } = string.Empty;
     public decimal Grams { get; set; }
     public string Amount { get; set; } = string.Empty;
+    /// <summary>Adetle satılan malzemede bir adedin gramı; istemci kişi sayısına göre adet hesaplar.</summary>
+    public decimal? GramsPerUnit { get; set; }
 }
 
 public sealed class ShoppingLine
