@@ -483,10 +483,10 @@ public class MealPlansController : ControllerBase
                     member.Id,
                     "group",
                     "Haftalık ev menüsü hazır",
-                    $"{firstName} bu haftanın ev menüsünü ve market listesini hazırladı.",
+                    $"{firstName} {WeekPhrase(plan.WeekStart)} ev menüsünü ve market listesini hazırladı.",
                     "Weekly house menu is ready",
-                    $"{firstName} planned this week's house menu and shopping list.",
-                    new { type = "mealPlan", houseId = plan.HouseId, mealPlanId = plan.Id },
+                    $"{firstName} planned {WeekPhrase(plan.WeekStart, english: true)} house menu and shopping list.",
+                    new { route = "YemekPlaniSonuc", type = "mealPlan", houseId = plan.HouseId, planId = plan.Id },
                     ct);
             }
         }
@@ -614,6 +614,20 @@ public class MealPlansController : ControllerBase
         {
             return null;
         }
+    }
+
+    /// <summary>Bildirim metni için "bu haftanın" / "gelecek haftanın" (Türkiye saati, UTC+3).</summary>
+    private static string WeekPhrase(DateTime weekStart, bool english = false)
+    {
+        var today = DateTime.UtcNow.AddHours(3).Date;
+        var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+        var diff = (weekStart.Date - monday).Days;
+        return diff switch
+        {
+            0 => english ? "this week's" : "bu haftanın",
+            7 => english ? "next week's" : "gelecek haftanın",
+            _ => english ? $"the {weekStart:yyyy-MM-dd} week's" : $"{weekStart.Day}.{weekStart.Month:00} haftasının",
+        };
     }
 
     private static string StricterDiet(string a, string b)
