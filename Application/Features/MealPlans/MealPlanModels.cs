@@ -5,7 +5,11 @@ public static class MealSlots
     public const string Breakfast = "kahvalti";
     public const string Lunch = "ogle";
     public const string Dinner = "aksam";
+    /// <summary>Haftalık tatlı; öğün değil, plana ayrıca eklenir.</summary>
+    public const string Dessert = "tatli";
     public static readonly string[] All = { Breakfast, Lunch, Dinner };
+    /// <summary>Tatlıların konulduğu günler, sırayla: Cumartesi, Çarşamba, Pazar.</summary>
+    public static readonly int[] DessertDays = { 5, 2, 6 };
 
     public static string Key(int day, string meal) => $"{day}-{meal}";
 
@@ -13,7 +17,8 @@ public static class MealSlots
     {
         Breakfast => 0,
         Lunch => 1,
-        _ => 2,
+        Dinner => 2,
+        _ => 3,
     };
 }
 
@@ -32,8 +37,18 @@ public sealed class FoodPreferences
     public int MaxMinutes { get; set; } = 45;
     public int? WeekendMaxMinutes { get; set; }
     public decimal? WeeklyBudget { get; set; }
-    /// <summary>firin, airfryer</summary>
+    /// <summary>firin, airfryer, thermomix, duduklu, blender, mikser</summary>
     public List<string> Equipment { get; set; } = new() { "firin" };
+    /// <summary>Damak zevki testinde beğenilen tarifler. Ev planında birleştirilirken tekrar edebilir (kaç kişi beğendi).</summary>
+    public List<string> LikedRecipeIds { get; set; } = new();
+    /// <summary>Beğenilmeyen tarifler; bunlar önerilmez.</summary>
+    public List<string> DislikedRecipeIds { get; set; } = new();
+    /// <summary>Haftada mutlaka görülmek istenen mutfaklar: meksika, italyan, asya, hint, ortadogu, akdeniz, amerikan, sokak, turk.</summary>
+    public List<string> Cuisines { get; set; } = new();
+    /// <summary>Haftalık tatlı sayısı (0-3).</summary>
+    public int DessertsPerWeek { get; set; }
+    /// <summary>Evde genelde bulunan malzemeler ("Bugün ne pişirsem" için).</summary>
+    public List<string> Pantry { get; set; } = new();
     public bool AddSides { get; set; } = true;
     public bool Leftovers { get; set; }
     public List<PlanDay> Days { get; set; } = new();
@@ -67,6 +82,8 @@ public sealed class MealPlanInput
     /// <summary>Ev planında olduğu için kişisel planda atlanacak öğünler.</summary>
     public HashSet<string> ExcludedSlots { get; set; } = new();
     public int? Seed { get; set; }
+    /// <summary>Mevsim kontrolü için ay (1-12); verilmezse bugünün ayı.</summary>
+    public int? Month { get; set; }
 }
 
 public sealed class MealPlanResult
@@ -108,6 +125,16 @@ public sealed class RecipeCard
     public int Minutes { get; set; }
     public string[] Styles { get; set; } = Array.Empty<string>();
     public bool Soak { get; set; }
+    public string Cuisine { get; set; } = "turk";
+    public string Difficulty { get; set; } = "kolay";
+    public decimal WaitHours { get; set; }
+    public bool Img { get; set; }
+    /// <summary>Kartın hazırlandığı kişi sayısı; plan kartları 1 kişiliktir.</summary>
+    public int Servings { get; set; } = 1;
+    /// <summary>Gösterilen yapılış: ocak, firin, airfryer, thermomix, duduklu.</summary>
+    public string Method { get; set; } = "ocak";
+    public List<RecipeMethodOption> Methods { get; set; } = new();
+    public string[] Equip { get; set; } = Array.Empty<string>();
     public decimal ProteinPerPortion { get; set; }
     public decimal KcalPerPortion { get; set; }
     public decimal CostPerPortion { get; set; }
@@ -123,6 +150,18 @@ public sealed class RecipeCardItem
     public string Amount { get; set; } = string.Empty;
     /// <summary>Adetle satılan malzemede bir adedin gramı; istemci kişi sayısına göre adet hesaplar.</summary>
     public decimal? GramsPerUnit { get; set; }
+    /// <summary>Ev ölçüsü notu: "rendelenmiş", "kıyılmış", "suyu".</summary>
+    public string? Note { get; set; }
+    public bool Optional { get; set; }
+    /// <summary>Tuz, baharat gibi evde bulunan ürün.</summary>
+    public bool Staple { get; set; }
+}
+
+public sealed class RecipeMethodOption
+{
+    public string Id { get; set; } = string.Empty;
+    public string Label { get; set; } = string.Empty;
+    public int Minutes { get; set; }
 }
 
 public sealed class ShoppingLine

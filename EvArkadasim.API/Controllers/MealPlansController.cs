@@ -31,10 +31,11 @@ public class MealPlansController : ControllerBase
     private readonly IMarketPriceSource _prices;
     private readonly IPushNotificationService _push;
     private readonly ILogger<MealPlansController> _logger;
-    private readonly MealCatalog _catalog = MealCatalog.Default;
+    private readonly MealCatalog _catalog;
 
-    public MealPlansController(AppDbContext db, IMarketPriceSource prices, IPushNotificationService push, ILogger<MealPlansController> logger)
+    public MealPlansController(AppDbContext db, IMarketPriceSource prices, IPushNotificationService push, IMealCatalogProvider catalog, ILogger<MealPlansController> logger)
     {
+        _catalog = catalog.Current;
         _db = db;
         _prices = prices;
         _push = push;
