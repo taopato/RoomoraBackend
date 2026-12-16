@@ -38,6 +38,8 @@ namespace Persistence.Contexts
         public DbSet<QuickExpenseTemplate> QuickExpenseTemplates { get; set; } = null!;
         public DbSet<PushDevice> PushDevices { get; set; } = null!;
         public DbSet<UserNotification> UserNotifications { get; set; } = null!;
+        public DbSet<MealPlan> MealPlans { get; set; } = null!;
+        public DbSet<UserFoodPreference> UserFoodPreferences { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -194,6 +196,28 @@ namespace Persistence.Contexts
                 notification.Property(x => x.CreatedAt).HasDefaultValueSql("sysutcdatetime()");
                 notification.HasIndex(x => new { x.UserId, x.CreatedAt });
                 notification.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<MealPlan>(plan =>
+            {
+                plan.Property(x => x.Scope).HasMaxLength(16).IsRequired();
+                plan.Property(x => x.WeekStart).HasColumnType("date");
+                plan.Property(x => x.ParticipantUserIdsJson).HasMaxLength(1000).IsRequired();
+                plan.Property(x => x.InputJson).IsRequired();
+                plan.Property(x => x.ResultJson).IsRequired();
+                plan.Property(x => x.CreatedAt).HasDefaultValueSql("sysutcdatetime()");
+                plan.HasIndex(x => new { x.HouseId, x.WeekStart });
+                plan.HasIndex(x => new { x.OwnerUserId, x.WeekStart });
+                plan.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
+                plan.HasOne<House>().WithMany().HasForeignKey(x => x.HouseId).OnDelete(DeleteBehavior.NoAction);
+            });
+
+            modelBuilder.Entity<UserFoodPreference>(preference =>
+            {
+                preference.HasKey(x => x.UserId);
+                preference.Property(x => x.UserId).ValueGeneratedNever();
+                preference.Property(x => x.DataJson).IsRequired();
+                preference.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             });
 
             modelBuilder.Entity<Expense>()

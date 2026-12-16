@@ -28,5 +28,8 @@ jobs:
       - name: Expense validation smoke test
         run: dotnet run --project Tests/ExpenseValidationSmoke/ExpenseValidationSmoke.csproj --configuration Release --no-build
 
+      - name: Meal planner smoke test
+        run: dotnet run --project Tests/MealPlannerSmoke/MealPlannerSmoke.csproj --configuration Release --no-build
+
       - name: Build Docker image
         run: docker build --tag roomora-backend:ci .
