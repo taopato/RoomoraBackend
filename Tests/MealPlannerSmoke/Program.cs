@@ -149,6 +149,27 @@ for (var i = 0; i < 5; i++) planner.Plan(new MealPlanInput { Preferences = Week(
 watch.Stop();
 Assert(watch.ElapsedMilliseconds < 5000, $"performans: 5 plan {watch.ElapsedMilliseconds} ms");
 
+// 14) Tarif kartı: her tarif her yönteminde açık yer tutucu bırakmadan çizilir.
+var gramSteps = new List<string>();
+foreach (var recipe in catalog.Recipes.Values)
+foreach (var method in RecipeRenderer.AvailableMethods(recipe, null))
+foreach (var servings in new[] { 1, 2, 4 })
+{
+    var card = ShoppingCalculator.Card(catalog, recipe, servings, method);
+    Assert(card.Steps.All(s => !s.Contains('{') && !s.Contains('}')), $"{recipe.Id}/{method}: açık yer tutucu");
+    Assert(card.Items.All(i => !string.IsNullOrWhiteSpace(i.Amount)), $"{recipe.Id}: boş miktar");
+    if (servings == 2) gramSteps.AddRange(card.Steps.Where(s => System.Text.RegularExpressions.Regex.IsMatch(s, @"\d+ g\b")).Select(s => recipe.Id + ": " + s));
+}
+if (args.Contains("--grams")) Console.WriteLine(string.Join("\n", gramSteps));
+var pilaf = ShoppingCalculator.Card(catalog, catalog.Recipes["pirinc-pilavi"], 4, "ocak");
+Assert(pilaf.Steps.Any(s => s.Contains("su bardağı")), "pilav suyu su bardağıyla: " + string.Join(" / ", pilaf.Steps));
+foreach (var id in new[] { "mercimek-corbasi", "pirinc-pilavi", "izmir-kofte", "pankek" })
+{
+    var card = ShoppingCalculator.Card(catalog, catalog.Recipes[id], 4, RecipeRenderer.PickMethod(catalog.Recipes[id], null, null));
+    Console.WriteLine($"  [{card.Name}, 4 kişi] " + string.Join("; ", card.Items.Select(i => $"{i.Name}: {i.Amount}")));
+    Console.WriteLine("     " + string.Join("\n     ", card.Steps));
+}
+
 Console.WriteLine($"Meal planner smoke tests passed. (5 plan {watch.ElapsedMilliseconds} ms; serbest ort. {free:0} TL, 1200 TL bütçeli ort. {tight:0} TL)");
 foreach (var group in a.Slots.GroupBy(s => s.Day))
     Console.WriteLine($"  {MealPlanner.DayName(group.Key),-10} " + string.Join(" | ", group.Select(s => catalog.Recipes[s.RecipeId].Name + (s.SideId is null ? "" : " + " + catalog.Recipes[s.SideId].Name) + (s.Leftover ? " (dünden)" : ""))));

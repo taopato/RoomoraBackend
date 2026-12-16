@@ -70,6 +70,9 @@ builder.Services.AddHttpClient<Application.Features.MealPlans.IMarketPriceSource
     client.Timeout = TimeSpan.FromSeconds(12);
     client.DefaultRequestHeaders.UserAgent.ParseAdd("Roomora/1.0 (+https://takosware.com/roomora)");
 });
+builder.Services.AddSingleton<EvArkadasim.API.Services.MealPlans.MealCatalogProvider>();
+builder.Services.AddSingleton<Application.Features.MealPlans.IMealCatalogProvider>(services => services.GetRequiredService<EvArkadasim.API.Services.MealPlans.MealCatalogProvider>());
+builder.Services.AddHostedService<EvArkadasim.API.Services.MealPlans.MealCatalogRefresher>();
 
 // 2) MediatR — Application assembly’sini tara (V11 uyumlu kayıt)
 builder.Services.AddMediatR(typeof(Application.Features.Auths.Commands.SendVerificationCode.SendVerificationCodeCommand).Assembly);
@@ -259,6 +262,10 @@ if (shouldMigrate)
     db.Database.Migrate();
     EnsureProfileColumns(db);
     EnsureReceiptTables(db);
+    // Uygulamayla gelen tarif ve malzemelerden veritabanında olmayanları ekler (var olanlara dokunmaz).
+    var (seededIngredients, seededRecipes) = EvArkadasim.API.Services.MealPlans.MealCatalogStore.SeedMissing(db);
+    if (seededIngredients + seededRecipes > 0)
+        Console.WriteLine($"Tarif kataloğu: {seededIngredients} malzeme, {seededRecipes} tarif eklendi.");
 }
 
 if (migrateOnly)

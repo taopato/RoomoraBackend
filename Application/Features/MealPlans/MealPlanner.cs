@@ -30,15 +30,25 @@ public sealed class MealPlanner
             .Select(slot => new SlotState(slot.Day, slot.Meal))
             .ToList();
 
+        // Haftalık tatlılar öğünlerden bağımsız olarak belirli günlere eklenir.
+        foreach (var day in MealSlots.DessertDays.Take(Math.Clamp(prefs.DessertsPerWeek, 0, MealSlots.DessertDays.Length)))
+        {
+            if (!input.ExcludedSlots.Contains(MealSlots.Key(day, MealSlots.Dessert)))
+                slots.Add(new SlotState(day, MealSlots.Dessert));
+        }
+        slots = slots.OrderBy(slot => slot.Day).ThenBy(slot => MealSlots.Order(slot.Meal)).ToList();
+
         var disliked = prefs.DislikedIngredientIds.ToHashSet(StringComparer.Ordinal);
         var allergens = prefs.Allergens.ToHashSet(StringComparer.Ordinal);
         var equipment = prefs.Equipment.ToHashSet(StringComparer.Ordinal);
         var styles = prefs.Styles.ToHashSet(StringComparer.Ordinal);
+        var dislikedRecipes = prefs.DislikedRecipeIds.ToHashSet(StringComparer.Ordinal);
 
         bool PassesHardRules(MealRecipe recipe) =>
-            recipe.Ingredients.All(item => !disliked.Contains(item.IngredientId))
+            !dislikedRecipes.Contains(recipe.Id)
+            && recipe.Ingredients.All(item => !disliked.Contains(item.IngredientId))
             && !recipe.Allergens.Overlaps(allergens)
-            && recipe.Equip.All(equipment.Contains)
+            && RecipeRenderer.CanMake(recipe, equipment)
             && prefs.Diet switch
             {
                 "vejetaryen" => recipe.IsVegetarian,
@@ -62,12 +72,13 @@ public sealed class MealPlanner
         foreach (var slot in slots)
         {
             var key = slot.Key;
-            var limit = slot.Day >= 5 ? prefs.WeekendMaxMinutes ?? prefs.MaxMinutes : prefs.MaxMinutes;
+            var limit = slot.Meal == MealSlots.Dessert ? Math.Max(prefs.MaxMinutes, 60)
+                : slot.Day >= 5 ? prefs.WeekendMaxMinutes ?? prefs.MaxMinutes : prefs.MaxMinutes;
             var avoid = input.Avoid.TryGetValue(key, out var avoidList) ? avoidList.ToHashSet() : new HashSet<string>();
 
             List<string> Candidates(int? minuteLimit) => _catalog.Recipes.Values
                 .Where(recipe => recipe.Type != "yan" && recipe.Meals.Contains(slot.Meal))
-                .Where(recipe => minuteLimit is null || recipe.Minutes <= minuteLimit)
+                .Where(recipe => minuteLimit is null || BestMinutes(recipe, equipment) <= minuteLimit)
                 .Where(recipe => !avoid.Contains(recipe.Id))
                 .Where(PassesHardRules)
                 .Select(recipe => recipe.Id)
@@ -109,7 +120,7 @@ public sealed class MealPlanner
         foreach (var slot in slots.Where(slot => !slot.Locked))
             slot.Choice = slot.Candidates[rng.Next(slot.Candidates.Count)];
 
-        var scorer = new PlanScorer(_catalog, prefs, styles, servings, slots, SideFor);
+        var scorer = new PlanScorer(_catalog, prefs, styles, servings, slots, SideFor, input.Month ?? DateTime.UtcNow.Month);
         var current = scorer.Score();
         var best = current;
         var bestChoices = slots.Select(slot => slot.Choice).ToArray();
@@ -202,7 +213,7 @@ public sealed class MealPlanner
         ShoppingCalculator.Fill(result, _catalog, usage, usedIn, prices, prefs.Markets);
 
         foreach (var recipeId in result.Slots.SelectMany(slot => new[] { slot.RecipeId, slot.SideId }).Where(id => id is not null).Distinct())
-            result.Recipes[recipeId!] = ShoppingCalculator.Card(_catalog, _catalog.Recipes[recipeId!], result);
+            result.Recipes[recipeId!] = ShoppingCalculator.Card(_catalog, _catalog.Recipes[recipeId!], result, equipment);
 
         var soaked = result.Slots
             .Where(slot => !slot.Leftover && _catalog.Recipes[slot.RecipeId].Soak)
@@ -216,6 +227,10 @@ public sealed class MealPlanner
 
         return result;
     }
+
+    /// <summary>Kullanıcının ekipmanıyla yapılabilen en kısa yapılışın süresi.</summary>
+    private static int BestMinutes(MealRecipe recipe, ICollection<string> equipment) =>
+        RecipeRenderer.AvailableMethods(recipe, equipment).Select(method => RecipeRenderer.MinutesFor(recipe, method)).DefaultIfEmpty(recipe.Minutes).Min();
 
     /// <summary>Ev planında öğle ve akşam yemeklerini katılımcılar arasında sırayla paylaştırır.</summary>
     public static void AssignCooks(MealPlanResult result, IReadOnlyList<int> participantUserIds)
@@ -275,9 +290,17 @@ public sealed class MealPlanner
         private readonly Dictionary<string, int> _repeats = new();
         private readonly Dictionary<string, int> _bases = new();
         private readonly Dictionary<string, int> _kinds = new();
+        private readonly Dictionary<string, int> _cuisines = new();
+        private readonly Dictionary<string, int> _likes;
+        private readonly HashSet<string> _wantedCuisines;
+        private readonly Dictionary<string, bool> _outOfSeason = new();
+        private readonly int _month;
 
-        public PlanScorer(MealCatalog catalog, FoodPreferences prefs, HashSet<string> styles, int servings, List<SlotState> slots, Func<MealRecipe, string?> sideFor)
+        public PlanScorer(MealCatalog catalog, FoodPreferences prefs, HashSet<string> styles, int servings, List<SlotState> slots, Func<MealRecipe, string?> sideFor, int month)
         {
+            _likes = prefs.LikedRecipeIds.GroupBy(id => id).ToDictionary(group => group.Key, group => group.Count());
+            _wantedCuisines = prefs.Cuisines.ToHashSet(StringComparer.Ordinal);
+            _month = month;
             _catalog = catalog;
             _prefs = prefs;
             _styles = styles;
@@ -307,6 +330,7 @@ public sealed class MealPlanner
             _repeats.Clear();
             _bases.Clear();
             _kinds.Clear();
+            _cuisines.Clear();
             double penalty = 0;
             var redMeatMeals = 0;
             var mainMeals = 0;
@@ -341,11 +365,27 @@ public sealed class MealPlanner
                     penalty -= 6;
                 }
 
+                if (!leftover && _likes.TryGetValue(recipe.Id, out var likes))
+                    penalty -= 6 * Math.Min(likes, 3);
+                if (OutOfSeason(recipe)) penalty += 25;
+
+                if (recipe.Type == "tatli") continue;
+
                 if (_styles.Count > 0 && !recipe.Styles.Any(_styles.Contains))
                     penalty += recipe.Type == "kahvalti" ? 6 : 15;
 
                 if (recipe.Type != "kahvalti")
                 {
+                    if (!leftover)
+                    {
+                        _cuisines[recipe.Cuisine] = _cuisines.GetValueOrDefault(recipe.Cuisine) + 1;
+                        if (_wantedCuisines.Count > 0)
+                        {
+                            if (_wantedCuisines.Contains(recipe.Cuisine)) penalty -= 5;
+                            else if (recipe.Cuisine != "turk") penalty += 6;
+                        }
+                    }
+
                     if (slot.Meal == MealSlots.Dinner && recipe.Type == "corba") penalty += 6;
                     if (recipe.ProteinKind == "red" && !leftover) redMeatMeals++;
                     if (!leftover)
@@ -390,6 +430,13 @@ public sealed class MealPlanner
 
             if (redMeatMeals > 3) penalty += (redMeatMeals - 3) * 10;
 
+            // Seçilen her mutfaktan haftada en az bir yemek olsun (yeterli öğün varsa).
+            if (_wantedCuisines.Count > 0 && mainMeals >= _wantedCuisines.Count + 1)
+            {
+                foreach (var cuisine in _wantedCuisines)
+                    if (!_cuisines.ContainsKey(cuisine)) penalty += 18;
+            }
+
             // Aynı taban (makarna, pilav, bulgur, lavaş) haftada ikiden fazla gelmesin.
             foreach (var count in _bases.Values)
                 if (count > 2) penalty += (count - 2) * 12;
@@ -430,6 +477,16 @@ public sealed class MealPlanner
                 penalty += (double)(cost - _prefs.WeeklyBudget.Value) * 0.15;
 
             return penalty;
+        }
+
+        private bool OutOfSeason(MealRecipe recipe)
+        {
+            if (_outOfSeason.TryGetValue(recipe.Id, out var cached)) return cached;
+            var result = recipe.Ingredients.Any(item => !item.Optional
+                && _catalog.Ingredients[item.IngredientId].Season is { Length: > 0 } season
+                && !season.Contains(_month));
+            _outOfSeason[recipe.Id] = result;
+            return result;
         }
 
         private static decimal PriceDivisor(MealIngredient ingredient) =>

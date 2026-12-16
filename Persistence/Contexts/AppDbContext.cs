@@ -40,6 +40,12 @@ namespace Persistence.Contexts
         public DbSet<UserNotification> UserNotifications { get; set; } = null!;
         public DbSet<MealPlan> MealPlans { get; set; } = null!;
         public DbSet<UserFoodPreference> UserFoodPreferences { get; set; } = null!;
+        public DbSet<MealIngredientRow> MealIngredients { get; set; } = null!;
+        public DbSet<MealRecipeRow> MealRecipes { get; set; } = null!;
+        public DbSet<MealRecipeItemRow> MealRecipeItems { get; set; } = null!;
+        public DbSet<MealRecipeStepRow> MealRecipeSteps { get; set; } = null!;
+        public DbSet<MealRecipeMethodRow> MealRecipeMethods { get; set; } = null!;
+        public DbSet<AppAdmin> AppAdmins { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -218,6 +224,85 @@ namespace Persistence.Contexts
                 preference.Property(x => x.UserId).ValueGeneratedNever();
                 preference.Property(x => x.DataJson).IsRequired();
                 preference.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<MealIngredientRow>(ingredient =>
+            {
+                ingredient.ToTable("MealIngredients");
+                ingredient.HasKey(x => x.Id);
+                ingredient.Property(x => x.Id).HasMaxLength(60);
+                ingredient.Property(x => x.Name).HasMaxLength(120).IsRequired();
+                ingredient.Property(x => x.Kind).HasMaxLength(20);
+                ingredient.Property(x => x.Aisle).HasMaxLength(40);
+                ingredient.Property(x => x.Unit).HasMaxLength(10);
+                ingredient.Property(x => x.Packs).HasMaxLength(100);
+                ingredient.Property(x => x.Allergens).HasMaxLength(100);
+                ingredient.Property(x => x.Season).HasMaxLength(40);
+                ingredient.Property(x => x.MeasureStyle).HasMaxLength(10);
+                ingredient.Property(x => x.MeasureLabel).HasMaxLength(30);
+                ingredient.Property(x => x.MeasureNote).HasMaxLength(40);
+                ingredient.Property(x => x.SearchQuery).HasMaxLength(100);
+                ingredient.Property(x => x.SearchCategories).HasMaxLength(300);
+                ingredient.Property(x => x.SearchMust).HasMaxLength(300);
+                ingredient.Property(x => x.SearchNot).HasMaxLength(1000);
+                foreach (var name in new[] { nameof(MealIngredientRow.GramsPerUnit), nameof(MealIngredientRow.Price), nameof(MealIngredientRow.Protein), nameof(MealIngredientRow.Kcal),
+                    nameof(MealIngredientRow.MeasureCup), nameof(MealIngredientRow.MeasureTbsp), nameof(MealIngredientRow.MeasureTsp), nameof(MealIngredientRow.MeasurePiece) })
+                    ingredient.Property(name).HasPrecision(10, 2);
+            });
+
+            modelBuilder.Entity<MealRecipeRow>(recipe =>
+            {
+                recipe.ToTable("MealRecipes");
+                recipe.HasKey(x => x.Id);
+                recipe.Property(x => x.Id).HasMaxLength(80);
+                recipe.Property(x => x.Name).HasMaxLength(150).IsRequired();
+                recipe.Property(x => x.Type).HasMaxLength(20);
+                recipe.Property(x => x.Cuisine).HasMaxLength(20);
+                recipe.Property(x => x.Difficulty).HasMaxLength(10);
+                recipe.Property(x => x.WaitHours).HasPrecision(5, 1);
+                recipe.Property(x => x.Meals).HasMaxLength(60);
+                recipe.Property(x => x.Styles).HasMaxLength(100);
+                recipe.Property(x => x.Equip).HasMaxLength(100);
+                recipe.Property(x => x.Sides).HasMaxLength(300);
+                recipe.Property(x => x.Source).HasMaxLength(10);
+                recipe.HasMany(x => x.Items).WithOne().HasForeignKey(x => x.RecipeId).OnDelete(DeleteBehavior.Cascade);
+                recipe.HasMany(x => x.Steps).WithOne().HasForeignKey(x => x.RecipeId).OnDelete(DeleteBehavior.Cascade);
+                recipe.HasMany(x => x.Methods).WithOne().HasForeignKey(x => x.RecipeId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<MealRecipeItemRow>(item =>
+            {
+                item.ToTable("MealRecipeItems");
+                item.Property(x => x.RecipeId).HasMaxLength(80);
+                item.Property(x => x.IngredientId).HasMaxLength(60);
+                item.Property(x => x.Grams).HasPrecision(8, 2);
+                item.HasIndex(x => new { x.RecipeId, x.SortOrder });
+                item.HasOne<MealIngredientRow>().WithMany().HasForeignKey(x => x.IngredientId).OnDelete(DeleteBehavior.NoAction);
+            });
+
+            modelBuilder.Entity<MealRecipeStepRow>(step =>
+            {
+                step.ToTable("MealRecipeSteps");
+                step.Property(x => x.RecipeId).HasMaxLength(80);
+                step.Property(x => x.Method).HasMaxLength(20);
+                step.Property(x => x.Text).HasMaxLength(1000).IsRequired();
+                step.HasIndex(x => new { x.RecipeId, x.Method, x.SortOrder });
+            });
+
+            modelBuilder.Entity<MealRecipeMethodRow>(method =>
+            {
+                method.ToTable("MealRecipeMethods");
+                method.HasKey(x => new { x.RecipeId, x.Method });
+                method.Property(x => x.RecipeId).HasMaxLength(80);
+                method.Property(x => x.Method).HasMaxLength(20);
+            });
+
+            modelBuilder.Entity<AppAdmin>(admin =>
+            {
+                admin.HasKey(x => x.UserId);
+                admin.Property(x => x.UserId).ValueGeneratedNever();
+                admin.Property(x => x.CreatedAt).HasDefaultValueSql("sysutcdatetime()");
+                admin.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             });
 
             modelBuilder.Entity<Expense>()

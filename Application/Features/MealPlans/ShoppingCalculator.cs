@@ -6,7 +6,7 @@ public static class ShoppingCalculator
     private static readonly string[] AisleOrder =
     {
         "Manav", "Kasap", "Şarküteri", "Süt & Kahvaltılık", "Bakliyat & Makarna",
-        "Fırın", "Konserve", "Dondurulmuş", "Yağ & Sos", "Kuruyemiş", "Baharat",
+        "Fırın", "Konserve", "Dondurulmuş", "Yağ & Sos", "Tatlı & Pasta", "Kuruyemiş", "Baharat",
     };
 
     /// <summary>Canlı fiyatı olan kalem oranı bunun altındaysa market "en ucuz" seçilmez.</summary>
@@ -26,6 +26,7 @@ public static class ShoppingCalculator
         foreach (var (ingredientId, grams) in usage)
         {
             var ingredient = catalog.Ingredients[ingredientId];
+            if (ingredient.Free) continue;
             var baseOption = ShoppingMath.Cover(ingredient, grams, ingredient.Price);
             var line = new ShoppingLine
             {
@@ -111,27 +112,43 @@ public static class ShoppingCalculator
         }
     }
 
-    public static RecipeCard Card(MealCatalog catalog, MealRecipe recipe, MealPlanResult result)
+    /// <summary>Plan için 1 kişilik tarif kartı; maliyet planın en ucuz marketine göre.</summary>
+    public static RecipeCard Card(MealCatalog catalog, MealRecipe recipe, MealPlanResult result, ICollection<string>? equipment = null)
     {
         var bestMarket = result.BestMarket?.Market;
+        decimal UnitPrice(MealIngredient ingredient)
+        {
+            var line = result.Shopping.FirstOrDefault(entry => entry.IngredientId == ingredient.Id);
+            if (bestMarket is not null && line is not null && line.MarketCosts.TryGetValue(bestMarket, out var lineCost) && line.EstimatedCost > 0)
+                return ingredient.Price * lineCost / line.EstimatedCost;
+            return ingredient.Price;
+        }
+        return Card(catalog, recipe, 1, RecipeRenderer.PickMethod(recipe, equipment, null), UnitPrice);
+    }
+
+    /// <summary>Kişi sayısına ve yapılışa göre ev ölçüleriyle tarif kartı.</summary>
+    public static RecipeCard Card(MealCatalog catalog, MealRecipe recipe, int servings, string method, Func<MealIngredient, decimal>? unitPrice = null)
+    {
+        servings = Math.Clamp(servings, 1, 12);
         decimal cost = 0;
         var items = new List<RecipeCardItem>();
         foreach (var item in recipe.Ingredients)
         {
             var ingredient = catalog.Ingredients[item.IngredientId];
-            var unitPrice = ingredient.Price;
-            var line = result.Shopping.FirstOrDefault(entry => entry.IngredientId == item.IngredientId);
-            if (bestMarket is not null && line is not null && line.MarketCosts.TryGetValue(bestMarket, out var lineCost) && line.EstimatedCost > 0)
-                unitPrice = ingredient.Price * lineCost / line.EstimatedCost;
+            if (ingredient.Free) continue;
+            var price = unitPrice?.Invoke(ingredient) ?? ingredient.Price;
             var divisor = ingredient.Unit == "adet" ? Math.Max(1, ingredient.GramsPerUnit) : 1000m;
-            cost += item.Grams / divisor * unitPrice;
+            cost += item.Grams / divisor * price;
+            var total = item.Grams * servings;
             items.Add(new RecipeCardItem
             {
                 IngredientId = item.IngredientId,
                 Name = ingredient.Name,
-                Grams = item.Grams,
-                Amount = ShoppingMath.FormatNeed(ingredient, item.Grams),
-                GramsPerUnit = ingredient.Unit == "adet" && ingredient.GramsPerUnit > 0 && ingredient.Kind != "herb" ? ingredient.GramsPerUnit : null,
+                Grams = total,
+                Amount = RecipeRenderer.Format(ingredient, total).List,
+                Note = ingredient.Measure.Note,
+                Optional = item.Optional,
+                Staple = ingredient.Staple,
             });
         }
 
@@ -140,14 +157,24 @@ public static class ShoppingCalculator
             Id = recipe.Id,
             Name = recipe.Name,
             Type = recipe.Type,
-            Minutes = recipe.Minutes,
+            Minutes = RecipeRenderer.MinutesFor(recipe, method),
             Styles = recipe.Styles,
             Soak = recipe.Soak,
+            Cuisine = recipe.Cuisine,
+            Difficulty = recipe.Difficulty,
+            WaitHours = recipe.WaitHours,
+            Img = recipe.Img,
+            Equip = recipe.Equip,
+            Servings = servings,
+            Method = method,
+            Methods = RecipeRenderer.AvailableMethods(recipe, null)
+                .Select(id => new RecipeMethodOption { Id = id, Label = RecipeRenderer.MethodLabel(id), Minutes = RecipeRenderer.MinutesFor(recipe, id) })
+                .ToList(),
             ProteinPerPortion = recipe.ProteinPerPortion,
             KcalPerPortion = recipe.KcalPerPortion,
             CostPerPortion = ShoppingMath.Round2(cost),
             Items = items,
-            Steps = recipe.Steps,
+            Steps = RecipeRenderer.RenderSteps(recipe, catalog.Ingredients, servings, method).ToArray(),
         };
     }
 
