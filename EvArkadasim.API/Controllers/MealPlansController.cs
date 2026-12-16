@@ -58,6 +58,126 @@ public class MealPlansController : ControllerBase
             allergens = AllergenIds,
             markets = MarketNames.Known.Select(market => new { id = market, label = MarketNames.Label(market) }),
             recipeCount = _catalog.Recipes.Values.Count(recipe => recipe.Type != "yan"),
+            cuisines = MealVocabulary.Cuisines.Select(item => new
+            {
+                id = item.Id,
+                label = item.Label,
+                count = _catalog.Recipes.Values.Count(recipe => recipe.Cuisine == item.Id && recipe.Type != "yan"),
+                examples = _catalog.Recipes.Values.Where(recipe => recipe.Cuisine == item.Id && recipe.Type == "ana").Take(3).Select(recipe => recipe.Name),
+            }),
+            equipment = MealVocabulary.Equipment.Select(item => new { id = item.Id, label = item.Label }),
+            dessertCount = _catalog.Recipes.Values.Count(recipe => recipe.Type == "tatli"),
+        });
+    }
+
+    /// <summary>Tarif tarama: mutfak, tür, yapılış (airfryer, thermomix…) ve isimle süzülür.</summary>
+    [HttpGet("recipes")]
+    public async Task<IActionResult> Recipes([FromQuery] string? cuisine, [FromQuery] string? type, [FromQuery] string? method,
+        [FromQuery] string? query, [FromQuery] bool fitsMe = true, CancellationToken ct = default)
+    {
+        var userId = CurrentUserId();
+        if (userId is null) return Unauthorized();
+        var prefs = await LoadPreferencesAsync(userId.Value, ct) ?? DefaultPreferences();
+        var tr = CultureInfo.GetCultureInfo("tr-TR");
+        var text = query?.Trim().ToLower(tr);
+        var list = _catalog.Recipes.Values
+            .Where(recipe => string.IsNullOrEmpty(cuisine) || recipe.Cuisine == cuisine)
+            .Where(recipe => string.IsNullOrEmpty(type) ? recipe.Type != "yan" : recipe.Type == type)
+            .Where(recipe => string.IsNullOrEmpty(method) || RecipeRenderer.AvailableMethods(recipe, null).Contains(method))
+            .Where(recipe => string.IsNullOrEmpty(text) || recipe.Name.ToLower(tr).Contains(text)
+                || recipe.Ingredients.Any(item => _catalog.Ingredients[item.IngredientId].Name.ToLower(tr).Contains(text)))
+            .Where(recipe => !fitsMe || RecipeExplorer.Fits(recipe, prefs, checkEquipment: false))
+            .OrderByDescending(recipe => prefs.LikedRecipeIds.Contains(recipe.Id))
+            .ThenBy(recipe => recipe.Name, StringComparer.Create(tr, false))
+            .Select(recipe => RecipeExplorer.Summary(recipe, prefs.Equipment, prefs))
+            .ToList();
+        return Ok(new { recipes = list, total = list.Count });
+    }
+
+    /// <summary>Kişi sayısı ve yapılışa göre ev ölçüleriyle tarif kartı.</summary>
+    [HttpGet("recipes/{id}")]
+    public async Task<IActionResult> Recipe(string id, [FromQuery] int servings = 2, [FromQuery] string? method = null, CancellationToken ct = default)
+    {
+        var userId = CurrentUserId();
+        if (userId is null) return Unauthorized();
+        if (!_catalog.Recipes.TryGetValue(id, out var recipe)) return NotFound(new { message = "Tarif bulunamadı." });
+        var prefs = await LoadPreferencesAsync(userId.Value, ct) ?? DefaultPreferences();
+        var chosen = method is not null && RecipeRenderer.AvailableMethods(recipe, null).Contains(method)
+            ? method
+            : RecipeRenderer.PickMethod(recipe, prefs.Equipment, null);
+        var card = ShoppingCalculator.Card(_catalog, recipe, servings, chosen);
+        return Ok(new
+        {
+            card,
+            liked = prefs.LikedRecipeIds.Contains(id),
+            disliked = prefs.DislikedRecipeIds.Contains(id),
+            cuisineLabel = MealVocabulary.CuisineLabel(recipe.Cuisine),
+        });
+    }
+
+    /// <summary>Damak zevki testi: daha önce oylanmamış, çeşitli tarifler.</summary>
+    [HttpGet("quiz")]
+    public async Task<IActionResult> Quiz([FromQuery] int count = 12, [FromQuery] int? seed = null, CancellationToken ct = default)
+    {
+        var userId = CurrentUserId();
+        if (userId is null) return Unauthorized();
+        var prefs = await LoadPreferencesAsync(userId.Value, ct) ?? DefaultPreferences();
+        var recipes = RecipeExplorer.Quiz(_catalog, prefs, Math.Clamp(count, 1, 30), seed ?? Random.Shared.Next());
+        return Ok(new
+        {
+            recipes = recipes.Select(recipe => new
+            {
+                summary = RecipeExplorer.Summary(recipe, prefs.Equipment),
+                cuisineLabel = MealVocabulary.CuisineLabel(recipe.Cuisine),
+                ingredients = recipe.Ingredients.Where(item => !item.Optional)
+                    .Select(item => _catalog.Ingredients[item.IngredientId]).Where(ingredient => !ingredient.Staple)
+                    .Take(5).Select(ingredient => ingredient.Name),
+            }),
+            liked = prefs.LikedRecipeIds.Count,
+            disliked = prefs.DislikedRecipeIds.Count,
+        });
+    }
+
+    /// <summary>Tat testi cevapları: like / dislike / clear. Tercihlere kaydedilir.</summary>
+    [HttpPost("quiz")]
+    public async Task<IActionResult> QuizAnswers([FromBody] QuizAnswersRequest request, CancellationToken ct)
+    {
+        var userId = CurrentUserId();
+        if (userId is null) return Unauthorized();
+        var prefs = await LoadPreferencesAsync(userId.Value, ct) ?? DefaultPreferences();
+        foreach (var (recipeId, answer) in request.Answers.Take(100))
+        {
+            if (!_catalog.Recipes.ContainsKey(recipeId)) continue;
+            prefs.LikedRecipeIds.Remove(recipeId);
+            prefs.DislikedRecipeIds.Remove(recipeId);
+            if (answer == "like") prefs.LikedRecipeIds.Add(recipeId);
+            else if (answer == "dislike") prefs.DislikedRecipeIds.Add(recipeId);
+        }
+        var clean = Sanitize(prefs);
+        await SavePreferencesAsync(userId.Value, clean, ct);
+        return Ok(new { liked = clean.LikedRecipeIds.Count, disliked = clean.DislikedRecipeIds.Count, preferences = clean });
+    }
+
+    /// <summary>"Bugün ne pişirsem?": eldeki malzemelerle yapılabilecekler ve 1-2 eksikle yapılabilecekler.</summary>
+    [HttpPost("suggest")]
+    public async Task<IActionResult> Suggest([FromBody] SuggestRequest request, CancellationToken ct)
+    {
+        var userId = CurrentUserId();
+        if (userId is null) return Unauthorized();
+        var prefs = await LoadPreferencesAsync(userId.Value, ct) ?? DefaultPreferences();
+        request.Have = request.Have.Where(_catalog.Ingredients.ContainsKey).Distinct().Take(100).ToList();
+        if (request.Have.Count == 0) return BadRequest(new { message = "En az bir malzeme seç." });
+        if (request.SavePantry)
+        {
+            prefs.Pantry = prefs.Pantry.Union(request.Have).ToList();
+            await SavePreferencesAsync(userId.Value, Sanitize(prefs), ct);
+        }
+        var suggestions = RecipeExplorer.Suggest(_catalog, prefs, request);
+        return Ok(new
+        {
+            ready = suggestions.Where(item => item.Missing.Count == 0),
+            almost = suggestions.Where(item => item.Missing.Count > 0),
+            pantry = prefs.Pantry,
         });
     }
 
@@ -75,9 +195,31 @@ public class MealPlansController : ControllerBase
     {
         var userId = CurrentUserId();
         if (userId is null) return Unauthorized();
+        // Tat testi beğenileri ve kiler listesi kendi uçlarından yönetilir; bu alanları bilmeyen eski
+        // uygulama sürümleri tercihleri kaydederken onları silmesin diye boş gelirse mevcutlar korunur.
+        var existing = await LoadPreferencesAsync(userId.Value, ct);
+        if (existing is not null)
+        {
+            if (preferences.LikedRecipeIds.Count == 0) preferences.LikedRecipeIds = existing.LikedRecipeIds;
+            if (preferences.DislikedRecipeIds.Count == 0) preferences.DislikedRecipeIds = existing.DislikedRecipeIds;
+            if (preferences.Pantry.Count == 0) preferences.Pantry = existing.Pantry;
+        }
         var clean = Sanitize(preferences);
         await SavePreferencesAsync(userId.Value, clean, ct);
         return Ok(clean);
+    }
+
+    /// <summary>"Evde genelde bulunur" listesini değiştirir (boş liste temizler).</summary>
+    [HttpPut("pantry")]
+    public async Task<IActionResult> PutPantry([FromBody] List<string> pantry, CancellationToken ct)
+    {
+        var userId = CurrentUserId();
+        if (userId is null) return Unauthorized();
+        var prefs = await LoadPreferencesAsync(userId.Value, ct) ?? DefaultPreferences();
+        prefs.Pantry = pantry;
+        var clean = Sanitize(prefs);
+        await SavePreferencesAsync(userId.Value, clean, ct);
+        return Ok(new { pantry = clean.Pantry });
     }
 
     /// <summary>Ev üyeleri ve ev planında dikkate alınacak sevmedikleri.</summary>
@@ -345,6 +487,7 @@ public class MealPlansController : ControllerBase
             Avoid = context.Avoid,
             ExcludedSlots = context.ExcludedSlots,
             Seed = context.Seed,
+            Month = context.WeekStart.AddDays(3).Month,
         };
 
         // Önce tahmini fiyatla plan kur, sonra yalnız listedeki ürünlerin canlı fiyatını çek.
@@ -428,6 +571,9 @@ public class MealPlansController : ControllerBase
                 merged.DislikedIngredientIds.AddRange(added);
                 merged.Allergens = merged.Allergens.Union(preference.Allergens).ToList();
                 merged.Diet = StricterDiet(merged.Diet, preference.Diet);
+                // Beğeniler toplanır (iki kişi beğendiyse daha çok öne çıkar), sevilmeyen tarif kimse için gelmez.
+                merged.LikedRecipeIds.AddRange(preference.LikedRecipeIds.Where(_catalog.Recipes.ContainsKey));
+                merged.DislikedRecipeIds = merged.DislikedRecipeIds.Union(preference.DislikedRecipeIds).ToList();
                 var name = context.Participants.First(member => member.Id == row.UserId).Name;
                 var parts = added.Where(_catalog.Ingredients.ContainsKey).Select(id => _catalog.Ingredients[id].Name.ToLower(CultureInfo.GetCultureInfo("tr-TR"))).ToList();
                 if (parts.Count > 0) mergedNames.Add($"{name} ({string.Join(", ", parts.Take(4))}{(parts.Count > 4 ? "…" : "")})");
@@ -569,7 +715,11 @@ public class MealPlansController : ControllerBase
             MaxMinutes = Math.Clamp(input.MaxMinutes, 10, 240),
             WeekendMaxMinutes = input.WeekendMaxMinutes is int weekend ? Math.Clamp(weekend, 10, 240) : null,
             WeeklyBudget = input.WeeklyBudget is > 0 ? Math.Min(input.WeeklyBudget.Value, 100000) : null,
-            Equipment = input.Equipment.Where(item => item is "firin" or "airfryer").Distinct().ToList(),
+            Equipment = input.Equipment.Where(MealVocabulary.IsEquipment).Distinct().ToList(),
+            DislikedRecipeIds = input.DislikedRecipeIds.Where(_catalog.Recipes.ContainsKey).Distinct().Take(300).ToList(),
+            Cuisines = input.Cuisines.Where(MealVocabulary.IsCuisine).Distinct().Take(5).ToList(),
+            DessertsPerWeek = Math.Clamp(input.DessertsPerWeek, 0, MealSlots.DessertDays.Length),
+            Pantry = input.Pantry.Where(_catalog.Ingredients.ContainsKey).Distinct().Take(100).ToList(),
             AddSides = input.AddSides,
             Leftovers = input.Leftovers,
             Days = input.Days
@@ -591,6 +741,7 @@ public class MealPlansController : ControllerBase
             Markets = input.Markets.Select(market => market.ToLowerInvariant()).Where(MarketNames.Known.Contains).Distinct().ToList(),
         };
         if (clean.Days.Count == 0) clean.Days = DefaultPreferences().Days;
+        clean.LikedRecipeIds = input.LikedRecipeIds.Where(id => _catalog.Recipes.ContainsKey(id) && !clean.DislikedRecipeIds.Contains(id)).Distinct().Take(300).ToList();
         return clean;
     }
 
@@ -708,6 +859,12 @@ public sealed class GenerateMealPlanRequest
     public Dictionary<string, List<string>>? Avoid { get; set; }
     public int? Seed { get; set; }
     public Dictionary<string, int?>? Cooks { get; set; }
+}
+
+public sealed class QuizAnswersRequest
+{
+    /// <summary>Tarif kimliği → like, dislike ya da clear.</summary>
+    public Dictionary<string, string> Answers { get; set; } = new();
 }
 
 public sealed class SetCookRequest

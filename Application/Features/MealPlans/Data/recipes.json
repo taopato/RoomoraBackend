@@ -412,7 +412,7 @@
     "{tavuk-gogus} tavuğu, {kapya} kapya, {biber} biber ve {sogan} soğanı ince şerit doğra.",
     "Tavuğu {kimyon} kimyon, {pul-biber} pul biber ve {tuz} tuzla harmanla.",
     "Tavada {aycicek-yagi} yağı çok iyi ısıt; tavuğu 5 dakika sotele, sebzeleri ekleyip yüksek ateşte 4 dakika daha çevir (sebzeler diri kalsın).",
-    "{lavas} lavaşları ısıt; tavuk-sebze karışımını {yogurt} yoğurtla birlikte sararak servis et."]},
+    "{lavas} lavaşı ısıt; tavuk-sebze karışımını {yogurt} yoğurtla birlikte sararak servis et."]},
   {"id":"firin-tavuk-sebze","name":"Fırında tavuk göğüs ve sebze","type":"ana","meals":["ogle","aksam"],"minutes":40,"styles":["fit"],"keeps":true,"equip":["firin"],
    "items":[["tavuk-gogus",160],["brokoli",100],["havuc",60],["patates",100],["zeytinyagi",10],["kekik",0.5],["tuz",1.5],["karabiber",0.3]],
    "steps":[
@@ -569,7 +569,7 @@
   {"id":"imam-bayildi","name":"İmam bayıldı","type":"ana","meals":["ogle","aksam"],"minutes":60,"styles":["ev"],"keeps":true,"equip":["firin"],
    "items":[["patlican",280],["sogan",80],["domates",100],["biber",30],["sarimsak",5],["zeytinyagi",25],["maydanoz",8],["toz-seker",2],["tuz",1.5],["ekmek",60]],
    "steps":[
-    "{patlican} patlıcanları alacalı soy, {tuz:0.5} tuzlu suda 15 dakika beklet ve kurula.",
+    "{patlican} patlıcanı alacalı soy, {tuz:0.5} tuzlu suda 15 dakika beklet ve kurula.",
     "Tavada {zeytinyagi:0.5} zeytinyağında patlıcanları her yanı hafif kızarana kadar çevirerek pişir.",
     "{sogan} soğanı piyazlık doğra, {sarimsak} sarımsağı ince kıy; kalan zeytinyağında 5 dakika kavur.",
     "Küp doğranmış {domates} domates, {biber} biber, {toz-seker} şeker ve kalan tuzu ekleyip 5 dakika pişir; {maydanoz} maydanozu kat.",
@@ -665,7 +665,7 @@
     "{patates} patatesi ince dilimle, {sogan} soğanı piyazlık doğra.",
     "Patates ve soğanı {aycicek-yagi} yağ, {tuz} tuz ve {pul-biber} pul biberle harmanlayıp fırın kabına yay.",
     "200°C fırında 25 dakika pişir.",
-    "Patateslerin arasında çukurlar açıp {yumurta} yumurtaları kır, üstüne {kasar} kaşar serp.",
+    "Patateslerin arasında çukurlar açıp {yumurta} yumurtayı kır, üstüne {kasar} kaşar serp.",
     "Yumurtalar istediğin kıvama gelene kadar 8-10 dakika daha pişir."]},
   {"id":"nohutlu-pilav","name":"Nohutlu pilav","type":"ana","meals":["ogle","aksam"],"minutes":30,"styles":["ev","ekonomik"],"keeps":true,"sides":["cacik"],
    "items":[["pirinc",90],["nohut",30],["tereyagi",12],["tuz",1.5]],

@@ -21,10 +21,10 @@ namespace EvArkadasim.API.Controllers;
 public class MealCatalogController : ControllerBase
 {
     public static readonly string[] Types = { "kahvalti", "ana", "corba", "yan", "tatli" };
-    public static readonly string[] Cuisines = { "turk", "italyan", "meksika", "asya", "hint", "ortadogu", "akdeniz", "amerikan", "sokak" };
+    public static readonly string[] Cuisines = MealVocabulary.Cuisines.Select(item => item.Id).ToArray();
     public static readonly string[] Meals = { "kahvalti", "ogle", "aksam", "tatli" };
     public static readonly string[] StyleIds = { "ev", "pratik", "fit", "dunya", "ekonomik" };
-    public static readonly string[] EquipmentIds = { "firin", "airfryer", "thermomix", "duduklu", "blender", "mikser" };
+    public static readonly string[] EquipmentIds = MealVocabulary.Equipment.Select(item => item.Id).ToArray();
     public static readonly string[] Kinds = { "red", "poultry", "fish", "egg", "dairy", "legume", "grain", "veg", "herb", "fruit", "fat", "nut", "spice", "other" };
     public static readonly string[] Aisles = { "Manav", "Kasap", "Şarküteri", "Süt & Kahvaltılık", "Bakliyat & Makarna", "Fırın", "Konserve", "Dondurulmuş", "Yağ & Sos", "Tatlı & Pasta", "Kuruyemiş", "Baharat", "Diğer" };
     public static readonly string[] MeasureStyles = { "weight", "volume", "piece", "spice", "bunch" };

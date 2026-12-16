@@ -149,6 +149,44 @@ for (var i = 0; i < 5; i++) planner.Plan(new MealPlanInput { Preferences = Week(
 watch.Stop();
 Assert(watch.ElapsedMilliseconds < 5000, $"performans: 5 plan {watch.ElapsedMilliseconds} ms");
 
+// 13b) Tatlı, mutfak tercihi, sevilen/sevilmeyen tarif, mevsim.
+Assert(catalog.Recipes.Values.Count(r => r.Type == "tatli") >= 15, "tatlı sayısı");
+Assert(catalog.Recipes.Values.Count(r => r.Cuisine != "turk") >= 40, "dünya mutfağı sayısı");
+var sweet = planner.Plan(new MealPlanInput { Preferences = Week(p => p.DessertsPerWeek = 2), Seed = 5, Month = 6 });
+var desserts = sweet.Slots.Where(s => s.Meal == MealSlots.Dessert).ToList();
+Assert(desserts.Count == 2 && desserts.All(s => catalog.Recipes[s.RecipeId].Type == "tatli"), "haftada 2 tatlı");
+Assert(sweet.Slots.Where(s => s.Meal != MealSlots.Dessert).All(s => catalog.Recipes[s.RecipeId].Type != "tatli"), "tatlı yalnız tatlı öğününde");
+var winter = Enumerable.Range(1, 6).Select(seed => planner.Plan(new MealPlanInput { Preferences = Week(p => p.DessertsPerWeek = 3), Seed = seed, Month = 12 }))
+    .SelectMany(r => r.Slots).Where(s => s.Meal == MealSlots.Dessert).ToList();
+Assert(winter.All(s => catalog.Recipes[s.RecipeId].Ingredients.All(i => i.Optional || i.IngredientId != "cilek")), "kışın çilekli tatlı gelmez");
+var world = planner.Plan(new MealPlanInput { Preferences = Week(p => p.Cuisines = new() { "meksika", "asya" }), Seed = 8 });
+var worldCuisines = world.Slots.Select(s => catalog.Recipes[s.RecipeId].Cuisine).ToList();
+Assert(worldCuisines.Contains("meksika") && worldCuisines.Contains("asya"), "seçilen mutfaklar planda: " + string.Join(",", worldCuisines.Distinct()));
+var noMenemen = Enumerable.Range(1, 10).All(seed => planner.Plan(new MealPlanInput { Preferences = Week(p => p.DislikedRecipeIds = new() { "menemen" }), Seed = seed }).Slots.All(s => s.RecipeId != "menemen"));
+Assert(noMenemen, "sevilmeyen tarif gelmez");
+var likedCount = Enumerable.Range(1, 10).Count(seed => planner.Plan(new MealPlanInput { Preferences = Week(p => p.LikedRecipeIds = new() { "tavuk-kori" }), Seed = seed }).Slots.Any(s => s.RecipeId == "tavuk-kori"));
+Assert(likedCount >= 7, $"sevilen tarif çoğu planda ({likedCount}/10)");
+var airOnly = planner.Plan(new MealPlanInput { Preferences = Week(p => p.Equipment = new() { "airfryer" }), Seed = 4 });
+Assert(airOnly.Slots.All(s => RecipeRenderer.CanMake(catalog.Recipes[s.RecipeId], new[] { "airfryer" })), "fırın yoksa fırın-only tarif gelmez");
+Console.WriteLine($"  Dünya planı: {string.Join(", ", world.Slots.Where(s => catalog.Recipes[s.RecipeId].Cuisine != "turk").Select(s => catalog.Recipes[s.RecipeId].Name))}");
+Console.WriteLine($"  Tatlılar (haziran): {string.Join(", ", desserts.Select(s => catalog.Recipes[s.RecipeId].Name))}; (aralık): {string.Join(", ", winter.Select(s => catalog.Recipes[s.RecipeId].Name).Distinct())}");
+
+// 13c) Tat testi: oylanmamış, çeşitli, diyete uygun.
+var quizPrefs = Week(p => { p.Diet = "vejetaryen"; p.LikedRecipeIds = new() { "menemen" }; p.DislikedRecipeIds = new() { "falafel" }; });
+var quiz = RecipeExplorer.Quiz(catalog, quizPrefs, 12, 1);
+Assert(quiz.Count == 12 && quiz.Select(r => r.Id).Distinct().Count() == 12, "tat testi 12 farklı tarif");
+Assert(quiz.All(r => r.IsVegetarian && r.Id is not ("menemen" or "falafel")), "tat testi diyete uyar, oylananı sormaz");
+Assert(quiz.Select(r => r.Cuisine).Distinct().Count() >= 5, "tat testi en az 5 mutfak: " + string.Join(",", quiz.Select(r => r.Cuisine)));
+Console.WriteLine("  Tat testi: " + string.Join(", ", quiz.Select(r => r.Name)));
+
+// 13d) Bugün ne pişirsem: tavuk + kabak + soğan elde, yağ ve salça evde.
+var pantryPrefs = Week(p => { p.Pantry = new() { "aycicek-yagi", "zeytinyagi", "salca", "un" }; p.Equipment = new() { "firin", "airfryer" }; });
+var ideas = RecipeExplorer.Suggest(catalog, pantryPrefs, new SuggestRequest { Have = new() { "tavuk-gogus", "kabak", "sogan", "yogurt" }, Servings = 2 });
+Assert(ideas.Count > 0 && ideas.All(i => i.Missing.Count <= 2 && i.Uses.Count > 0), "öneri: en çok 2 eksik, en az bir seçili malzeme");
+Assert(ideas.First().Missing.Count == 0 || ideas.All(i => i.Missing.Count > 0), "hazır olanlar önce");
+Assert(ideas.Where(i => i.Missing.Count > 0).All(i => i.MissingCost > 0), "eksiklerin tutarı");
+Console.WriteLine("  Öneriler: " + string.Join(" | ", ideas.Take(6).Select(i => $"{i.Name} (eksik: {(i.Missing.Count == 0 ? "yok" : string.Join(", ", i.Missing.Select(m => m.Name)) + $" ~{i.MissingCost:0} TL")})")));
+
 // 14) Tarif kartı: her tarif her yönteminde açık yer tutucu bırakmadan çizilir.
 var gramSteps = new List<string>();
 foreach (var recipe in catalog.Recipes.Values)
@@ -163,7 +201,7 @@ foreach (var servings in new[] { 1, 2, 4 })
 if (args.Contains("--grams")) Console.WriteLine(string.Join("\n", gramSteps));
 var pilaf = ShoppingCalculator.Card(catalog, catalog.Recipes["pirinc-pilavi"], 4, "ocak");
 Assert(pilaf.Steps.Any(s => s.Contains("su bardağı")), "pilav suyu su bardağıyla: " + string.Join(" / ", pilaf.Steps));
-foreach (var id in new[] { "mercimek-corbasi", "pirinc-pilavi", "izmir-kofte", "pankek" })
+foreach (var id in (args.Length > 1 ? args.Skip(1).ToArray() : new[] { "mercimek-corbasi", "pirinc-pilavi", "izmir-kofte", "pankek" }))
 {
     var card = ShoppingCalculator.Card(catalog, catalog.Recipes[id], 4, RecipeRenderer.PickMethod(catalog.Recipes[id], null, null));
     Console.WriteLine($"  [{card.Name}, 4 kişi] " + string.Join("; ", card.Items.Select(i => $"{i.Name}: {i.Amount}")));

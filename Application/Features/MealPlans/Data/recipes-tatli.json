@@ -1,0 +1,157 @@
+[
+  {"id":"sutlac","name":"Sütlaç","type":"tatli","cuisine":"turk","difficulty":"kolay","meals":["tatli"],"minutes":45,"styles":["ev","ekonomik"],"keeps":false,"waitHours":2,
+   "items":[["sut",250],["pirinc",15],["toz-seker",30],["nisasta",6],["vanilin",0.6],["tarcin",0.3,"opt"]],
+   "steps":[
+    "{pirinc} pirinci yıka, {su:60} suyla kapağı kapalı 10 dakika, suyunu çekip yumuşayana kadar pişir.",
+    "{sut} sütü ekle; kaynayınca ateşi kıs, ara ara karıştırarak 15 dakika pişir.",
+    "{nisasta} nişastayı yarım çay bardağı soğuk suda aç, {toz-seker} şekerle birlikte tencereye ekle.",
+    "Sürekli karıştırarak 5-6 dakika, kaşığın arkasını kaplayacak kıvama gelene kadar pişir; ocaktan alıp {vanilin} vanilini ekle.",
+    "Kâselere paylaştır, oda sıcaklığına gelince buzdolabında en az 2 saat soğut; istersen {tarcin} tarçın serp."],
+   "methods":{
+    "thermomix":{"minutes":40,"steps":[
+     "Yıkanmış {pirinc} pirinç ve {su:60} suyu hazneye koy, 8 dk / 100°C / ters yön / hız 1 pişir.",
+     "{sut} süt ve {toz-seker} şekeri ekle, 25 dk / 90°C / ters yön / hız 1 pişir.",
+     "{nisasta} nişastayı yarım çay bardağı suda açıp ekle, {vanilin} vanilinle 5 dk / 90°C / ters yön / hız 2 pişir.",
+     "Kâselere paylaştır, buzdolabında en az 2 saat soğut; istersen {tarcin} tarçın serp."]}}},
+  {"id":"muhallebi","name":"Muhallebi","type":"tatli","cuisine":"turk","difficulty":"kolay","meals":["tatli"],"minutes":20,"styles":["ev","ekonomik","pratik"],"keeps":false,"waitHours":2,
+   "items":[["sut",200],["nisasta",10],["un",6],["toz-seker",25],["vanilin",0.6],["tereyagi",3],["tarcin",0.3,"opt"],["findik",8,"opt"]],
+   "steps":[
+    "Tencereye {sut} süt, {nisasta} nişasta, {un} un ve {toz-seker} şekeri koy; ocağı açmadan çırpma teliyle topaksız karıştır.",
+    "Orta ateşte sürekli karıştırarak 10-12 dakika, koyulaşıp kaynayana kadar pişir.",
+    "Ocaktan al, {tereyagi} tereyağı ve {vanilin} vanilini ekleyip 1 dakika çırp.",
+    "Kâselere paylaştır, soğuyunca buzdolabında en az 2 saat beklet; istersen {tarcin} tarçın ya da kırılmış {findik} fındıkla servis et."],
+   "methods":{
+    "thermomix":{"minutes":15,"steps":[
+     "{sut} süt, {nisasta} nişasta, {un} un ve {toz-seker} şekeri hazneye koy; 10 sn / hız 4 karıştır.",
+     "11 dk / 90°C / hız 3 pişir.",
+     "{tereyagi} tereyağı ve {vanilin} vanilini ekle, 20 sn / hız 4 karıştır; kâselere paylaştırıp 2 saat soğut.",
+     "İstersen {tarcin} tarçın ya da {findik} fındıkla servis et."]}}},
+  {"id":"supangle","name":"Supangle","type":"tatli","cuisine":"turk","difficulty":"kolay","meals":["tatli"],"minutes":25,"styles":["ev"],"keeps":false,"waitHours":3,
+   "items":[["sut",200],["un",10],["nisasta",8],["kakao",8],["toz-seker",30],["tereyagi",5],["cikolata",15],["biskuvi",14,"opt"],["hindistan-cevizi",3,"opt"]],
+   "steps":[
+    "İstersen {biskuvi} bisküviyi kâselerin dibine diz.",
+    "Tencereye {sut} süt, {un} un, {nisasta} nişasta, {kakao} kakao ve {toz-seker} şekeri koy; ocağı açmadan çırparak topaksız karıştır.",
+    "Orta ateşte sürekli karıştırarak 10 dakika, koyulaşıp kaynayana kadar pişir.",
+    "Ocaktan al, {tereyagi} tereyağı ve parçalanmış {cikolata} çikolatayı ekleyip eriyene kadar çırp.",
+    "Kâselere dök; soğuyunca buzdolabında en az 3 saat beklet, istersen {hindistan-cevizi} hindistan cevizi serp."],
+   "methods":{
+    "thermomix":{"minutes":18,"steps":[
+     "İstersen {biskuvi} bisküviyi kâselerin dibine diz.",
+     "{sut} süt, {un} un, {nisasta} nişasta, {kakao} kakao ve {toz-seker} şekeri 10 sn / hız 4 karıştır, 11 dk / 90°C / hız 3 pişir.",
+     "{tereyagi} tereyağı ve {cikolata} çikolatayı ekle, 30 sn / hız 4 karıştır.",
+     "Kâselere dök, 3 saat soğut; istersen {hindistan-cevizi} hindistan cevizi serp."]}}},
+  {"id":"cilekli-magnolia","name":"Çilekli magnolia","type":"tatli","cuisine":"amerikan","difficulty":"kolay","meals":["tatli"],"minutes":30,"styles":["ev"],"keeps":false,"waitHours":4,
+   "items":[["sut",150],["un",10],["nisasta",6],["toz-seker",25],["vanilin",0.6],["krema",50],["biskuvi",35],["cilek",80]],
+   "steps":[
+    "Tencereye {sut} süt, {un} un, {nisasta} nişasta ve {toz-seker} şekeri koy; topaksız karıştırıp orta ateşte sürekli karıştırarak koyulaşana kadar 10 dakika pişir.",
+    "Ocaktan al, {vanilin} vanilini ekle; üstüne streç film değdirerek tamamen soğut.",
+    "Soğuyan muhallebiye {krema} kremayı ekleyip mikser ya da çırpma teliyle 3-4 dakika kabarana kadar çırp.",
+    "{biskuvi} bisküviyi rondoda ya da poşette ezerek kırıntı yap; {cilek} çileğin yarısını doğra, kalanını süs için dilimle.",
+    "Kaselere sırayla bisküvi kırıntısı, krema ve doğranmış çilek koy; en üste krema ve dilim çilek koyup buzdolabında en az 4 saat beklet."]},
+  {"id":"muzlu-magnolia","name":"Muzlu magnolia","type":"tatli","cuisine":"amerikan","difficulty":"kolay","meals":["tatli"],"minutes":30,"styles":["ev"],"keeps":false,"waitHours":4,
+   "items":[["sut",150],["un",10],["nisasta",6],["toz-seker",25],["vanilin",0.6],["krema",50],["biskuvi",35],["muz",70]],
+   "steps":[
+    "Tencereye {sut} süt, {un} un, {nisasta} nişasta ve {toz-seker} şekeri koy; topaksız karıştırıp orta ateşte sürekli karıştırarak koyulaşana kadar 10 dakika pişir.",
+    "Ocaktan al, {vanilin} vanilini ekle; üstüne streç film değdirerek tamamen soğut.",
+    "Soğuyan muhallebiye {krema} kremayı ekleyip 3-4 dakika kabarana kadar çırp.",
+    "{biskuvi} bisküviyi ezerek kırıntı yap, {muz} muzu halka doğra.",
+    "Kaselere sırayla bisküvi, krema ve muz koy; buzdolabında en az 4 saat beklet."]},
+  {"id":"mozaik-pasta","name":"Mozaik pasta","type":"tatli","cuisine":"turk","difficulty":"kolay","meals":["tatli"],"minutes":15,"styles":["ev","pratik"],"keeps":false,"waitHours":4,
+   "items":[["biskuvi",50],["kakao",7],["tereyagi",15],["sut",30],["toz-seker",15],["findik",10,"opt"]],
+   "steps":[
+    "{biskuvi} bisküviyi elinle iri parçalara kır.",
+    "Tencerede {tereyagi} tereyağını erit; {sut} süt, {toz-seker} şeker ve {kakao} kakaoyu ekleyip şeker eriyene kadar 2-3 dakika karıştır.",
+    "Ocaktan al, bisküvi ve istersen {findik} fındığı ekleyip harmanla.",
+    "Streç filme ya da yağlı kâğıda rulo şeklinde sar; buzdolabında en az 4 saat (ya da dondurucuda 1 saat) beklet, dilimleyerek servis et."]},
+  {"id":"irmik-helvasi","name":"İrmik helvası","type":"tatli","cuisine":"turk","difficulty":"kolay","meals":["tatli"],"minutes":30,"styles":["ev","ekonomik"],"keeps":false,
+   "items":[["irmik",35],["tereyagi",15],["sut",70],["toz-seker",30],["findik",8,"opt"],["tarcin",0.3,"opt"]],
+   "steps":[
+    "{sut} süt, {su:50} su ve {toz-seker} şekeri bir tencerede kaynat, şeker erisin.",
+    "Ayrı tencerede {tereyagi} tereyağını erit, {irmik} irmik ve istersen {findik} fındığı ekle.",
+    "Kısık-orta ateşte sürekli karıştırarak 15-20 dakika, irmik açık kahverengi olup kokusu çıkana kadar kavur.",
+    "Sıcak şerbeti sıçramasına dikkat ederek irmiğe dök, karıştır; kapağı kapatıp en kısık ateşte 5 dakika demlendir.",
+    "Ocaktan alıp 10 dakika dinlendir, karıştırarak servis et; istersen {tarcin} tarçın serp."]},
+  {"id":"revani","name":"Revani","type":"tatli","cuisine":"turk","difficulty":"orta","meals":["tatli"],"minutes":60,"styles":["ev"],"keeps":false,"waitHours":2,"equip":["firin"],
+   "items":[["irmik",25],["un",15],["yumurta",30],["yogurt",25],["toz-seker",55],["kabartma-tozu",1.25],["vanilin",0.6],["limon",5],["hindistan-cevizi",4,"opt"]],
+   "steps":[
+    "Şerbet için {toz-seker:0.6} şekeri {su:60} suyla kaynat, {limon} limon suyunu ekleyip 5 dakika daha kaynat ve soğumaya bırak.",
+    "{yumurta} yumurta ve kalan {toz-seker:0.4} şekeri 3-4 dakika, rengi açılana kadar çırp.",
+    "{yogurt} yoğurt, {irmik} irmik, {un} un, {kabartma-tozu} kabartma tozu ve {vanilin} vanilini ekleyip karıştır.",
+    "Yağlanmış kaba dök, 180°C fırında 30-35 dakika, kürdan kuru çıkana kadar pişir.",
+    "Sıcak revaniyi dilimle, soğuk şerbeti üstüne dök; şerbeti çekince istersen {hindistan-cevizi} hindistan cevizi serp. En az 2 saat dinlendir."]},
+  {"id":"kakaolu-kek","name":"Kakaolu kek","type":"tatli","cuisine":"turk","difficulty":"kolay","meals":["tatli"],"minutes":50,"styles":["ev","ekonomik"],"keeps":true,"waitHours":1,"equip":["firin"],
+   "items":[["un",30],["yumurta",20],["sut",25],["aycicek-yagi",12],["toz-seker",22],["kakao",4],["kabartma-tozu",1.25],["vanilin",0.6]],
+   "steps":[
+    "Fırını 175°C'ye ısıt; kek kalıbını yağlayıp unla.",
+    "{yumurta} yumurta ve {toz-seker} şekeri mikser ya da çırpma teliyle 4-5 dakika, köpürüp rengi açılana kadar çırp.",
+    "{sut} süt ve {aycicek-yagi} yağı ekleyip karıştır.",
+    "{un} un, {kakao} kakao, {kabartma-tozu} kabartma tozu ve {vanilin} vanilini eleyerek ekle; spatulayla yavaşça karıştır.",
+    "Kalıba dök, 175°C fırında 35-40 dakika pişir (ilk 25 dakika fırını açma); kürdan kuru çıkınca soğumaya bırak."]},
+  {"id":"elmali-crumble","name":"Tarçınlı elmalı crumble","type":"tatli","cuisine":"amerikan","difficulty":"kolay","meals":["tatli"],"minutes":40,"styles":["ev"],"keeps":false,"equip":["firin"],
+   "items":[["elma",130],["toz-seker",18],["tarcin",0.6],["un",15],["yulaf",10],["tereyagi",14],["ceviz",6,"opt"]],
+   "steps":[
+    "{elma} elmayı soyup küçük küp doğra; {toz-seker:0.4} şeker ve {tarcin} tarçınla karıştırıp fırın kabına yay.",
+    "{un} un, {yulaf} yulaf, kalan şeker ve soğuk {tereyagi} tereyağını parmak uçlarınla ufalayarak kum gibi karıştır; istersen kırılmış {ceviz} ceviz ekle.",
+    "Kırıntıları elmaların üstüne serp.",
+    "190°C fırında 25-30 dakika, üstü kızarıp elmalar köpürene kadar pişir; ılık servis et."],
+   "methods":{
+    "airfryer":{"minutes":30,"steps":[
+     "{elma} elmayı küp doğra; {toz-seker:0.4} şeker ve {tarcin} tarçınla karıştırıp airfryer'a giren küçük bir kaba yay.",
+     "{un} un, {yulaf} yulaf, kalan şeker, soğuk {tereyagi} tereyağı ve istersen {ceviz} cevizi ufalayarak karıştır, elmaların üstüne serp.",
+     "170°C'de 18-20 dakika, üstü kızarana kadar pişir."]}}},
+  {"id":"brownie","name":"Brownie","type":"tatli","cuisine":"amerikan","difficulty":"kolay","meals":["tatli"],"minutes":40,"styles":["ev"],"keeps":true,"equip":["firin"],
+   "items":[["cikolata",25],["tereyagi",18],["toz-seker",22],["yumurta",20],["un",12],["kakao",3],["ceviz",6,"opt"]],
+   "steps":[
+    "Fırını 175°C'ye ısıt; kare kalıba yağlı kâğıt ser.",
+    "{cikolata} çikolata ve {tereyagi} tereyağını kaynayan suyun üstüne oturttuğun kâsede (benmari) eriterek karıştır; biraz ılıt.",
+    "{yumurta} yumurta ve {toz-seker} şekeri 2 dakika çırp, eriyik çikolatayı ekleyip karıştır.",
+    "{un} un ve {kakao} kakaoyu eleyerek ekle, sadece un kaybolana kadar karıştır; istersen {ceviz} cevizi kat.",
+    "Kalıba dök, 175°C'de 22-25 dakika pişir (ortası hafif nemli kalmalı); soğuyunca kare kes."]},
+  {"id":"cheesecake-kup","name":"Pişmeyen çilekli cheesecake kup","type":"tatli","cuisine":"amerikan","difficulty":"kolay","meals":["tatli"],"minutes":20,"styles":["ev"],"keeps":false,"waitHours":4,
+   "items":[["biskuvi",28],["tereyagi",8],["krem-peynir",50],["krema",40],["toz-seker",15],["limon",3],["cilek",50]],
+   "steps":[
+    "{biskuvi} bisküviyi ezip eritilmiş {tereyagi} tereyağıyla karıştır; bardakların dibine bastır.",
+    "{krem-peynir} krem peynir, {krema} krema, {toz-seker} şeker ve {limon} limon suyunu 3-4 dakika, koyu ve kabarık olana kadar çırp.",
+    "Kremayı bisküvilerin üstüne paylaştır.",
+    "{cilek} çileği doğrayıp üstüne koy; buzdolabında en az 4 saat beklet."]},
+  {"id":"meyve-salatasi","name":"Yoğurtlu ballı meyve salatası","type":"tatli","cuisine":"turk","difficulty":"kolay","meals":["tatli"],"minutes":10,"styles":["fit","pratik"],"keeps":false,
+   "items":[["muz",60],["elma",70],["portakal",80],["cilek",50,"opt"],["yogurt",60],["bal",8],["ceviz",6]],
+   "steps":[
+    "{muz} muz, {elma} elma, {portakal} portakal ve varsa {cilek} çileği küçük doğra.",
+    "{yogurt} yoğurdu {bal} balla karıştır.",
+    "Meyveleri kâselere paylaştır, yoğurdu üstüne koy; kırılmış {ceviz} cevizle servis et."]},
+  {"id":"cikolatali-cilek","name":"Çikolata kaplı çilek","type":"tatli","cuisine":"turk","difficulty":"kolay","meals":["tatli"],"minutes":15,"styles":["pratik"],"keeps":false,"waitHours":0.5,
+   "items":[["cilek",120],["cikolata",25],["findik",6,"opt"]],
+   "steps":[
+    "{cilek} çileği yıka ve iyice kurula (ıslaksa çikolata tutmaz).",
+    "{cikolata} çikolatayı benmaride ya da mikrodalgada 20'şer saniyelik aralarla eriterek karıştır.",
+    "Çilekleri yapraklarından tutup çikolataya batır; istersen kırılmış {findik} fındığa bula.",
+    "Yağlı kâğıda dizip buzdolabında 20 dakika, çikolata donana kadar beklet."]},
+  {"id":"firin-elma","name":"Fırında cevizli ballı elma","type":"tatli","cuisine":"turk","difficulty":"kolay","meals":["tatli"],"minutes":35,"styles":["fit","ekonomik"],"keeps":false,"equip":["firin"],
+   "items":[["elma",150],["ceviz",8],["bal",10],["tarcin",0.5],["tereyagi",5],["yogurt",40,"opt"]],
+   "steps":[
+    "{elma} elmayı yıka, sap tarafından çekirdek yuvasını kaşıkla oyarak çıkar (dibini delme).",
+    "Kırılmış {ceviz} ceviz, {bal} bal ve {tarcin} tarçını karıştırıp elmaların içine doldur; üstüne birer parça {tereyagi} tereyağı koy.",
+    "Fırın kabına dizip dibine {su:30} su koy; 190°C fırında 25-30 dakika, elmalar yumuşayana kadar pişir.",
+    "Ilık, istersen {yogurt} yoğurtla servis et."],
+   "methods":{
+    "airfryer":{"minutes":25,"steps":[
+     "{elma} elmanın çekirdek yuvasını oyarak çıkar.",
+     "Kırılmış {ceviz} ceviz, {bal} bal ve {tarcin} tarçını içine doldur, üstüne {tereyagi} tereyağı koy.",
+     "Airfryer'a giren küçük bir kaba dizip 170°C'de 15-18 dakika pişir; istersen {yogurt} yoğurtla servis et."]}}},
+  {"id":"keskul","name":"Keşkül","type":"tatli","cuisine":"turk","difficulty":"kolay","meals":["tatli"],"minutes":25,"styles":["ev"],"keeps":false,"waitHours":2,
+   "items":[["sut",200],["nisasta",10],["un",5],["toz-seker",25],["hindistan-cevizi",6],["findik",10],["vanilin",0.6]],
+   "steps":[
+    "{findik} fındığın yarısını rondodan geçirerek un gibi çek; kalanını süs için iri kır.",
+    "Tencereye {sut} süt, {nisasta} nişasta, {un} un, {toz-seker} şeker, öğütülmüş fındık ve {hindistan-cevizi} hindistan cevizini koy; topaksız karıştır.",
+    "Orta ateşte sürekli karıştırarak 12 dakika, koyulaşıp kaynayana kadar pişir; ocaktan alıp {vanilin} vanilini ekle.",
+    "Kâselere paylaştır, soğuyunca 2 saat buzdolabında beklet; iri kırılmış fındıkla servis et."]},
+  {"id":"un-helvasi","name":"Un helvası","type":"tatli","cuisine":"turk","difficulty":"kolay","meals":["tatli"],"minutes":30,"styles":["ev","ekonomik"],"keeps":false,
+   "items":[["un",30],["tereyagi",18],["toz-seker",30],["sut",60],["findik",6,"opt"]],
+   "steps":[
+    "{sut} süt, {su:40} su ve {toz-seker} şekeri bir tencerede kaynatıp şekeri erit.",
+    "Ayrı tencerede {tereyagi} tereyağını erit, {un} unu ekle.",
+    "Kısık ateşte sürekli karıştırarak 15-20 dakika, un açık kahverengi olup fındık gibi kokana kadar kavur; istersen {findik} fındığı son 3 dakikada ekle.",
+    "Sıcak şerbeti yavaşça dök, karıştırarak 2 dakika suyunu çektir; kapağı kapalı 10 dakika demlendir.",
+    "Kaşıkla şekil verip ılık servis et."]}
+]
