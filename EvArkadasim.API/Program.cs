@@ -65,6 +65,11 @@ builder.Services.AddHttpClient<IPushNotificationService, ExpoPushNotificationSer
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 builder.Services.AddScoped<HouseActivityNotificationService>();
+builder.Services.AddHttpClient<Application.Features.MealPlans.IMarketPriceSource, EvArkadasim.API.Services.MealPlans.MarketFiyatiPriceSource>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(12);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("Roomora/1.0 (+https://takosware.com/roomora)");
+});
 
 // 2) MediatR — Application assembly’sini tara (V11 uyumlu kayıt)
 builder.Services.AddMediatR(typeof(Application.Features.Auths.Commands.SendVerificationCode.SendVerificationCodeCommand).Assembly);

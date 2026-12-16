@@ -50,6 +50,14 @@ namespace Persistence.Services
                 .Where(x => x.UserId == userId)
                 .ToListAsync(cancellationToken);
             _dbContext.UserNotifications.RemoveRange(notifications);
+            var foodPreferences = await _dbContext.UserFoodPreferences
+                .Where(x => x.UserId == userId)
+                .ToListAsync(cancellationToken);
+            _dbContext.UserFoodPreferences.RemoveRange(foodPreferences);
+            var personalMealPlans = await _dbContext.MealPlans
+                .Where(x => x.OwnerUserId == userId && x.Scope == "personal")
+                .ToListAsync(cancellationToken);
+            _dbContext.MealPlans.RemoveRange(personalMealPlans);
 
             user.FirstName = "Silinmiş";
             user.LastName = "Kullanıcı";

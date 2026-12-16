@@ -17,6 +17,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tests", "Tests", "{A0133920
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ExpenseValidationSmoke", "Tests\ExpenseValidationSmoke\ExpenseValidationSmoke.csproj", "{315C3F3E-E666-4918-AD10-619E88700324}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MealPlannerSmoke", "Tests\MealPlannerSmoke\MealPlannerSmoke.csproj", "{B6D0CCFB-95CD-4431-AD68-64F57474769C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -47,6 +49,10 @@ Global
 		{315C3F3E-E666-4918-AD10-619E88700324}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{315C3F3E-E666-4918-AD10-619E88700324}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{315C3F3E-E666-4918-AD10-619E88700324}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B6D0CCFB-95CD-4431-AD68-64F57474769C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B6D0CCFB-95CD-4431-AD68-64F57474769C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B6D0CCFB-95CD-4431-AD68-64F57474769C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B6D0CCFB-95CD-4431-AD68-64F57474769C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -56,5 +62,6 @@ Global
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{315C3F3E-E666-4918-AD10-619E88700324} = {A0133920-F2C7-4111-9DD5-ACE25BC3F446}
+		{B6D0CCFB-95CD-4431-AD68-64F57474769C} = {A0133920-F2C7-4111-9DD5-ACE25BC3F446}
 	EndGlobalSection
 EndGlobal
