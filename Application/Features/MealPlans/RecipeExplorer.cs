@@ -109,7 +109,7 @@ public static class RecipeExplorer
         var today = request.Have.Where(catalog.Ingredients.ContainsKey).ToHashSet();
         var have = today.Concat(prefs.Pantry).ToHashSet();
         var servings = Math.Clamp(request.Servings, 1, 12);
-        var maxMissing = Math.Clamp(request.MaxMissing, 0, 3);
+        var maxMissing = Math.Clamp(request.MaxMissing, 0, 5);
         var results = new List<PantrySuggestion>();
 
         foreach (var recipe in catalog.Recipes.Values)
