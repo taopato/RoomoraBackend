@@ -28,6 +28,34 @@ public static class MealVocabulary
 
     public static readonly string[] Types = { "kahvalti", "corba", "ana", "yan", "tatli" };
 
+    /// <summary>"Evde en çok ne yenir?" seçenekleri (tarifin protein grubu).</summary>
+    public static readonly (string Id, string Label)[] Proteins =
+    {
+        ("tavuk", "Tavuk"),
+        ("kiyma", "Kıyma / köfte"),
+        ("et", "Et (kuşbaşı)"),
+        ("balik", "Balık"),
+        ("bakliyat", "Bakliyat"),
+        ("yumurta", "Yumurta"),
+        ("sebze", "Sebze yemekleri"),
+    };
+
+    /// <summary>Sevilen yemek tabanları. "durum" lavaş ve ekmek arası yemekleri kapsar.</summary>
+    public static readonly (string Id, string Label)[] Bases =
+    {
+        ("pilav", "Pilav"),
+        ("makarna", "Makarna"),
+        ("bulgur", "Bulgur"),
+        ("durum", "Dürüm / ekmek arası"),
+        ("patates", "Patates"),
+    };
+
+    public static bool IsProtein(string? id) => Proteins.Any(item => item.Id == id);
+    public static bool IsBase(string? id) => Bases.Any(item => item.Id == id);
+
+    /// <summary>Tarifin tabanını tercih listesindeki tabana çevirir (lavas/ekmek → durum).</summary>
+    public static string? BaseGroup(string? recipeBase) => recipeBase is "lavas" or "ekmek" ? "durum" : recipeBase;
+
     public static bool IsCuisine(string? id) => Cuisines.Any(item => item.Id == id);
     public static bool IsEquipment(string? id) => Equipment.Any(item => item.Id == id);
     public static string CuisineLabel(string id) => Cuisines.FirstOrDefault(item => item.Id == id).Label ?? id;

@@ -171,6 +171,58 @@ Assert(airOnly.Slots.All(s => RecipeRenderer.CanMake(catalog.Recipes[s.RecipeId]
 Console.WriteLine($"  Dünya planı: {string.Join(", ", world.Slots.Where(s => catalog.Recipes[s.RecipeId].Cuisine != "turk").Select(s => catalog.Recipes[s.RecipeId].Name))}");
 Console.WriteLine($"  Tatlılar (haziran): {string.Join(", ", desserts.Select(s => catalog.Recipes[s.RecipeId].Name))}; (aralık): {string.Join(", ", winter.Select(s => catalog.Recipes[s.RecipeId].Name).Distinct())}");
 
+// 13e) Öğrenci evi: tavuk ve kıyma ağırlıklı, pilav seven bir ev.
+Assert(catalog.Recipes["tavuk-sote"].ProteinGroup == "tavuk" && catalog.Recipes["kofte-ekmek"].ProteinGroup == "kiyma" && catalog.Recipes["ton-makarna"].ProteinGroup == "balik", "protein grupları");
+FoodPreferences Student(Action<FoodPreferences>? change = null) => Week(p =>
+{
+    p.Days = Enumerable.Range(0, 7).Select(day => new PlanDay { Day = day, Meals = new() { "ogle", "aksam" } }).ToList();
+    p.Styles = new() { "ekonomik" };
+    change?.Invoke(p);
+});
+(double Chicken, double Mince, double Fish, double Pilav, int Tuna) Mix(Func<int, MealPlanResult> run)
+{
+    double chicken = 0, mince = 0, fish = 0, pilav = 0, total = 0; var tuna = 0;
+    for (var seed = 1; seed <= 12; seed++)
+    {
+        var result = run(seed);
+        foreach (var slot in result.Slots)
+        {
+            var recipe = catalog.Recipes[slot.RecipeId];
+            if (recipe.Type != "ana") continue;
+            total++;
+            if (recipe.ProteinGroup == "tavuk") chicken++;
+            if (recipe.ProteinGroup == "kiyma") mince++;
+            if (recipe.ProteinGroup == "balik") fish++;
+            if (recipe.Base == "pilav" || slot.SideId == "pirinc-pilavi") pilav++;
+            if (recipe.Id == "ton-makarna") tuna++;
+        }
+    }
+    return (chicken / total, mince / total, fish / total, pilav / total, tuna);
+}
+foreach (var (label, budget, economic) in new (string, decimal?, bool)[] { ("bütçesiz", null, false), ("ekonomik", null, true), ("bütçe 2500", 2500m, false), ("bütçe 1500+ekonomik", 1500m, true) })
+{
+    var mixA = Mix(seed => planner.Plan(new MealPlanInput { Preferences = Student(p => { p.WeeklyBudget = budget; p.Styles = economic ? new() { "ekonomik" } : new(); }), Servings = 4, Seed = seed }));
+    var mixB = Mix(seed => planner.Plan(new MealPlanInput { Preferences = Student(p => { p.WeeklyBudget = budget; p.Styles = economic ? new() { "ekonomik" } : new(); p.FavoriteProteins = new() { "tavuk", "kiyma" }; p.FavoriteBases = new() { "pilav" }; }), Servings = 4, Seed = seed }));
+    Console.WriteLine($"  [{label}] seçimsiz: tavuk %{mixA.Chicken * 100:0} kıyma %{mixA.Mince * 100:0} balık %{mixA.Fish * 100:0} pilav %{mixA.Pilav * 100:0} ton {mixA.Tuna} || favorili: tavuk %{mixB.Chicken * 100:0} kıyma %{mixB.Mince * 100:0} balık %{mixB.Fish * 100:0} pilav %{mixB.Pilav * 100:0} ton {mixB.Tuna}");
+}
+var plain = Mix(seed => planner.Plan(new MealPlanInput { Preferences = Student(), Servings = 4, Seed = seed }));
+var student = Mix(seed => planner.Plan(new MealPlanInput { Preferences = Student(p => { p.FavoriteProteins = new() { "tavuk", "kiyma" }; p.FavoriteBases = new() { "pilav" }; }), Servings = 4, Seed = seed }));
+Console.WriteLine($"  Öğrenci evi (seçimsiz): tavuk %{plain.Chicken * 100:0}, kıyma %{plain.Mince * 100:0}, balık %{plain.Fish * 100:0}, pilavlı %{plain.Pilav * 100:0}, ton makarna {plain.Tuna}/12 plan");
+Console.WriteLine($"  Öğrenci evi (tavuk+kıyma+pilav): tavuk %{student.Chicken * 100:0}, kıyma %{student.Mince * 100:0}, balık %{student.Fish * 100:0}, pilavlı %{student.Pilav * 100:0}, ton makarna {student.Tuna}/12 plan");
+Assert(student.Chicken + student.Mince >= 0.6, "tavuk+kıyma seçilince ana yemeklerin çoğu tavuk/kıyma");
+Assert(student.Pilav >= 0.3, "pilav seçilince pilav sık gelir");
+Assert(student.Tuna <= 2 && student.Fish <= 0.08, "seçilmeyen balık geri planda");
+var lastWeek = planner.Plan(new MealPlanInput { Preferences = Student(), Servings = 4, Seed = 1 });
+var lastIds = lastWeek.Slots.Select(s => s.RecipeId).ToHashSet();
+var thisWeek = planner.Plan(new MealPlanInput { Preferences = Student(), Servings = 4, Seed = 2, RecentRecipeIds = lastIds });
+var repeated = thisWeek.Slots.Count(s => lastIds.Contains(s.RecipeId) && catalog.Recipes[s.RecipeId].Type == "ana");
+Console.WriteLine($"  Geçen haftayla tekrar eden ana yemek: {repeated}/{thisWeek.Slots.Count}");
+Assert(repeated <= 3, "geçen haftanın yemekleri tekrar etmez");
+var inferred = MealPlanner.Favorites(catalog, Week(p => p.LikedRecipeIds = new() { "tavuk-sote", "tavuk-tantuni", "tavuklu-pilav", "menemen" }));
+Assert(inferred.Proteins.Contains("tavuk"), "tat testinden tavuk sevgisi çıkarılır");
+var sample = planner.Plan(new MealPlanInput { Preferences = Student(p => { p.FavoriteProteins = new() { "tavuk", "kiyma" }; p.FavoriteBases = new() { "pilav" }; }), Servings = 4, Seed = 3 });
+Console.WriteLine("  Örnek öğrenci haftası: " + string.Join(" | ", sample.Slots.Select(s => catalog.Recipes[s.RecipeId].Name + (s.SideId is null ? "" : " + " + catalog.Recipes[s.SideId].Name))));
+
 // 13c) Tat testi: oylanmamış, çeşitli, diyete uygun.
 var quizPrefs = Week(p => { p.Diet = "vejetaryen"; p.LikedRecipeIds = new() { "menemen" }; p.DislikedRecipeIds = new() { "falafel" }; });
 var quiz = RecipeExplorer.Quiz(catalog, quizPrefs, 12, 1);

@@ -56,16 +56,25 @@ public sealed class MealPlanner
                 _ => true,
             };
 
+        var (favoriteProteins, favoriteBases) = Favorites(_catalog, prefs);
+
         var sideFor = new Dictionary<string, string?>();
         string? SideFor(MealRecipe recipe)
         {
             if (!prefs.AddSides || recipe.Type != "ana") return null;
             if (sideFor.TryGetValue(recipe.Id, out var cached)) return cached;
-            var side = recipe.Sides
-                .Select(id => _catalog.Recipes[id])
-                .FirstOrDefault(PassesHardRules)?.Id;
-            sideFor[recipe.Id] = side;
-            return side;
+            var options = recipe.Sides.Select(id => _catalog.Recipes[id]).Where(PassesHardRules).ToList();
+            // Pilav, bulgur ve sade makarna garnitürde birbirinin yerine geçer; sevilen taban varsa onu koy.
+            if (favoriteBases.Count > 0 && options.Any(side => GrainSides.Contains(side.Id)))
+            {
+                var favorite = GrainSides
+                    .Select(id => _catalog.Recipes.GetValueOrDefault(id))
+                    .FirstOrDefault(side => side is not null && favoriteBases.Contains(MealVocabulary.BaseGroup(side.Base) ?? "") && PassesHardRules(side));
+                if (favorite is not null) options.Insert(0, favorite);
+            }
+            var chosen = options.FirstOrDefault()?.Id;
+            sideFor[recipe.Id] = chosen;
+            return chosen;
         }
 
         var relaxedTime = false;
@@ -120,7 +129,7 @@ public sealed class MealPlanner
         foreach (var slot in slots.Where(slot => !slot.Locked))
             slot.Choice = slot.Candidates[rng.Next(slot.Candidates.Count)];
 
-        var scorer = new PlanScorer(_catalog, prefs, styles, servings, slots, SideFor, input.Month ?? DateTime.UtcNow.Month);
+        var scorer = new PlanScorer(_catalog, prefs, styles, servings, slots, SideFor, input.Month ?? DateTime.UtcNow.Month, favoriteProteins, favoriteBases, input.RecentRecipeIds);
         var current = scorer.Score();
         var best = current;
         var bestChoices = slots.Select(slot => slot.Choice).ToArray();
@@ -228,6 +237,33 @@ public sealed class MealPlanner
         return result;
     }
 
+    private static readonly string[] GrainSides = { "pirinc-pilavi", "bulgur-pilavi", "makarna-sade" };
+
+    /// <summary>
+    /// Evde en çok yenen protein ve taban grupları. Kullanıcı seçtiyse o; seçmediyse tat testinde
+    /// beğendiği ana yemeklerden çıkarılır (bir gruptan en az 2 ve beğenilerin en az üçte biri).
+    /// </summary>
+    public static (HashSet<string> Proteins, HashSet<string> Bases) Favorites(MealCatalog catalog, FoodPreferences prefs)
+    {
+        var proteins = prefs.FavoriteProteins.Where(MealVocabulary.IsProtein).ToHashSet(StringComparer.Ordinal);
+        var bases = prefs.FavoriteBases.Where(MealVocabulary.IsBase).ToHashSet(StringComparer.Ordinal);
+        var liked = prefs.LikedRecipeIds
+            .Select(id => catalog.Recipes.GetValueOrDefault(id))
+            .Where(recipe => recipe is { Type: "ana" })
+            .Select(recipe => recipe!)
+            .ToList();
+        if (liked.Count >= 3)
+        {
+            if (proteins.Count == 0)
+                foreach (var group in liked.GroupBy(recipe => recipe.ProteinGroup).Where(group => group.Count() >= 2 && group.Count() * 3 >= liked.Count))
+                    proteins.Add(group.Key);
+            if (bases.Count == 0)
+                foreach (var group in liked.Where(recipe => recipe.Base is not null).GroupBy(recipe => MealVocabulary.BaseGroup(recipe.Base)!).Where(group => group.Count() >= 2 && group.Count() * 3 >= liked.Count))
+                    bases.Add(group.Key);
+        }
+        return (proteins, bases);
+    }
+
     /// <summary>Kullanıcının ekipmanıyla yapılabilen en kısa yapılışın süresi.</summary>
     private static int BestMinutes(MealRecipe recipe, ICollection<string> equipment) =>
         RecipeRenderer.AvailableMethods(recipe, equipment).Select(method => RecipeRenderer.MinutesFor(recipe, method)).DefaultIfEmpty(recipe.Minutes).Min();
@@ -295,9 +331,15 @@ public sealed class MealPlanner
         private readonly HashSet<string> _wantedCuisines;
         private readonly Dictionary<string, bool> _outOfSeason = new();
         private readonly int _month;
+        private readonly HashSet<string> _favoriteProteins;
+        private readonly HashSet<string> _favoriteBases;
+        private readonly HashSet<string> _recent;
 
-        public PlanScorer(MealCatalog catalog, FoodPreferences prefs, HashSet<string> styles, int servings, List<SlotState> slots, Func<MealRecipe, string?> sideFor, int month)
+        public PlanScorer(MealCatalog catalog, FoodPreferences prefs, HashSet<string> styles, int servings, List<SlotState> slots, Func<MealRecipe, string?> sideFor, int month, HashSet<string> favoriteProteins, HashSet<string> favoriteBases, HashSet<string> recent)
         {
+            _recent = recent;
+            _favoriteProteins = favoriteProteins;
+            _favoriteBases = favoriteBases;
             _likes = prefs.LikedRecipeIds.GroupBy(id => id).ToDictionary(group => group.Key, group => group.Count());
             _wantedCuisines = prefs.Cuisines.ToHashSet(StringComparer.Ordinal);
             _month = month;
@@ -367,6 +409,8 @@ public sealed class MealPlanner
 
                 if (!leftover && _likes.TryGetValue(recipe.Id, out var likes))
                     penalty -= 6 * Math.Min(likes, 3);
+                // Geçen haftalarda çıkan yemek bu hafta da gelmesin (sevilen yemek yine gelebilir).
+                if (!leftover && recipe.Type is "ana" or "corba" && _recent.Contains(recipe.Id)) penalty += 12;
                 if (OutOfSeason(recipe)) penalty += 25;
 
                 if (recipe.Type == "tatli") continue;
@@ -388,13 +432,19 @@ public sealed class MealPlanner
 
                     if (slot.Meal == MealSlots.Dinner && recipe.Type == "corba") penalty += 6;
                     if (recipe.ProteinKind == "red" && !leftover) redMeatMeals++;
+                    var favoriteProtein = _favoriteProteins.Contains(recipe.ProteinGroup);
                     if (!leftover)
                     {
                         mainMeals++;
-                        _kinds[recipe.ProteinKind] = _kinds.GetValueOrDefault(recipe.ProteinKind) + 1;
+                        _kinds[recipe.ProteinGroup] = _kinds.GetValueOrDefault(recipe.ProteinGroup) + 1;
                         if (recipe.IsAnimalMain) animalMains++;
-                        var dishBase = recipe.Base ?? (side is not null ? _catalog.Recipes[side].Base : null);
+                        var dishBase = MealVocabulary.BaseGroup(recipe.Base ?? (side is not null ? _catalog.Recipes[side].Base : null));
                         if (dishBase is not null) _bases[dishBase] = _bases.GetValueOrDefault(dishBase) + 1;
+
+                        // Evde en çok yenenler öne çıksın; seçilmeyen et/balık (ör. ton balığı) geri plana düşsün.
+                        if (recipe.Type == "ana" && _favoriteProteins.Count > 0)
+                            penalty += favoriteProtein ? -9 : recipe.IsAnimalMain ? 8 : 3;
+                        if (dishBase is not null && _favoriteBases.Contains(dishBase)) penalty -= 4;
                     }
 
                     switch (_prefs.Focus)
@@ -410,16 +460,16 @@ public sealed class MealPlanner
 
                     if (slot.Meal == MealSlots.Dinner)
                     {
-                        if (previousDinnerKind == recipe.ProteinKind && previousDinnerDay == slot.Day - 1 && recipe.ProteinKind != "veg")
-                            penalty += 10;
-                        previousDinnerKind = recipe.ProteinKind;
+                        if (previousDinnerKind == recipe.ProteinGroup && previousDinnerDay == slot.Day - 1 && recipe.ProteinGroup != "sebze")
+                            penalty += favoriteProtein ? 3 : 10;
+                        previousDinnerKind = recipe.ProteinGroup;
                         previousDinnerDay = slot.Day;
-                        if (!leftover && lunchKindByDay.TryGetValue(slot.Day, out var lunchKind) && lunchKind == recipe.ProteinKind && lunchKind != "veg")
-                            penalty += 8;
+                        if (!leftover && lunchKindByDay.TryGetValue(slot.Day, out var lunchKind) && lunchKind == recipe.ProteinGroup && lunchKind != "sebze")
+                            penalty += favoriteProtein ? 3 : 8;
                     }
                     else if (!leftover)
                     {
-                        lunchKindByDay[slot.Day] = recipe.ProteinKind;
+                        lunchKindByDay[slot.Day] = recipe.ProteinGroup;
                     }
                 }
                 else if (_prefs.Focus == "protein")
@@ -428,7 +478,8 @@ public sealed class MealPlanner
                 }
             }
 
-            if (redMeatMeals > 3) penalty += (redMeatMeals - 3) * 10;
+            var redMeatLimit = _favoriteProteins.Contains("kiyma") || _favoriteProteins.Contains("et") ? 5 : 3;
+            if (redMeatMeals > redMeatLimit) penalty += (redMeatMeals - redMeatLimit) * 10;
 
             // Seçilen her mutfaktan haftada en az bir yemek olsun (yeterli öğün varsa).
             if (_wantedCuisines.Count > 0 && mainMeals >= _wantedCuisines.Count + 1)
@@ -437,16 +488,23 @@ public sealed class MealPlanner
                     if (!_cuisines.ContainsKey(cuisine)) penalty += 18;
             }
 
-            // Aynı taban (makarna, pilav, bulgur, lavaş) haftada ikiden fazla gelmesin.
-            foreach (var count in _bases.Values)
-                if (count > 2) penalty += (count - 2) * 12;
+            // Aynı taban (makarna, pilav, bulgur, lavaş) haftada ikiden fazla gelmesin; sevilen tabanda dörde kadar olur.
+            foreach (var (dishBase, count) in _bases)
+            {
+                var limit = _favoriteBases.Contains(dishBase) ? 4 : 2;
+                if (count > limit) penalty += (count - limit) * 12;
+            }
 
             if (mainMeals > 0)
             {
-                // Tek bir protein türü haftayı domine etmesin.
+                // Tek bir protein grubu haftayı domine etmesin; evde en çok yenen grupta yarısına kadar olur.
                 var share = (int)Math.Ceiling(mainMeals / 3.0);
-                foreach (var count in _kinds.Values)
-                    if (count > share) penalty += (count - share) * 8;
+                var favoriteShare = (int)Math.Ceiling(mainMeals * (_favoriteProteins.Count == 1 ? 0.55 : 0.45));
+                foreach (var (group, count) in _kinds)
+                {
+                    var limit = _favoriteProteins.Contains(group) ? favoriteShare : share;
+                    if (count > limit) penalty += (count - limit) * 8;
+                }
 
                 // Dengeli bir "hepsi" diyetinde haftada birkaç et, tavuk ya da balık olsun.
                 if (_prefs.Diet == "hepsi" && _prefs.Focus != "sebze")

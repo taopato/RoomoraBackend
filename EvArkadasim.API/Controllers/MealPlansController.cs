@@ -66,6 +66,13 @@ public class MealPlansController : ControllerBase
                 examples = _catalog.Recipes.Values.Where(recipe => recipe.Cuisine == item.Id && recipe.Type == "ana").Take(3).Select(recipe => recipe.Name),
             }),
             equipment = MealVocabulary.Equipment.Select(item => new { id = item.Id, label = item.Label }),
+            proteins = MealVocabulary.Proteins.Select(item => new
+            {
+                id = item.Id,
+                label = item.Label,
+                count = _catalog.Recipes.Values.Count(recipe => recipe.Type == "ana" && recipe.ProteinGroup == item.Id),
+            }),
+            bases = MealVocabulary.Bases.Select(item => new { id = item.Id, label = item.Label }),
             dessertCount = _catalog.Recipes.Values.Count(recipe => recipe.Type == "tatli"),
         });
     }
@@ -497,6 +504,7 @@ public class MealPlansController : ControllerBase
             ExcludedSlots = context.ExcludedSlots,
             Seed = context.Seed,
             Month = context.WeekStart.AddDays(3).Month,
+            RecentRecipeIds = await RecentRecipeIdsAsync(context, ct),
         };
 
         // Önce tahmini fiyatla plan kur, sonra yalnız listedeki ürünlerin canlı fiyatını çek.
@@ -527,10 +535,36 @@ public class MealPlansController : ControllerBase
         return result;
     }
 
+    /// <summary>Aynı kişinin (ev planında evin) önceki iki haftasındaki ana yemek ve çorbalar.</summary>
+    private async Task<HashSet<string>> RecentRecipeIdsAsync(PlanContext context, CancellationToken ct)
+    {
+        var week = context.WeekStart.ToDateTime(TimeOnly.MinValue);
+        var from = week.AddDays(-14);
+        var query = _db.MealPlans.AsNoTracking().Where(plan => plan.DeletedAt == null && plan.WeekStart >= from && plan.WeekStart < week);
+        query = context.Scope == HouseScope
+            ? query.Where(plan => plan.Scope == HouseScope && plan.HouseId == context.HouseId)
+            : query.Where(plan => plan.Scope == PersonalScope && plan.OwnerUserId == context.UserId);
+        var recent = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var json in await query.Select(plan => plan.ResultJson).ToListAsync(ct))
+        {
+            try
+            {
+                var result = JsonSerializer.Deserialize<MealPlanResult>(json, Json);
+                foreach (var slot in result?.Slots ?? new()) recent.Add(slot.RecipeId);
+            }
+            catch (JsonException)
+            {
+                // Bozuk eski kayıt planı engellemesin.
+            }
+        }
+        return recent;
+    }
+
     private async Task<PlanContext> BuildContextAsync(int userId, GenerateMealPlanRequest request, CancellationToken ct)
     {
         var context = new PlanContext
         {
+            UserId = userId,
             Scope = request.Scope == HouseScope ? HouseScope : PersonalScope,
             WeekStart = MondayOf(request.WeekStart ?? DateTime.UtcNow.AddHours(3)),
             Locks = (request.Locks ?? new()).Where(entry => entry.Value == MealPlanner.LeftoverToken || _catalog.Recipes.ContainsKey(entry.Value))
@@ -593,6 +627,8 @@ public class MealPlansController : ControllerBase
                 // Beğeniler toplanır (iki kişi beğendiyse daha çok öne çıkar), sevilmeyen tarif kimse için gelmez.
                 merged.LikedRecipeIds.AddRange(preference.LikedRecipeIds.Where(_catalog.Recipes.ContainsKey));
                 merged.DislikedRecipeIds = merged.DislikedRecipeIds.Union(preference.DislikedRecipeIds).ToList();
+                merged.FavoriteProteins = merged.FavoriteProteins.Union(preference.FavoriteProteins).ToList();
+                merged.FavoriteBases = merged.FavoriteBases.Union(preference.FavoriteBases).ToList();
                 var name = context.Participants.First(member => member.Id == row.UserId).Name;
                 var parts = added.Where(_catalog.Ingredients.ContainsKey).Select(id => _catalog.Ingredients[id].Name.ToLower(CultureInfo.GetCultureInfo("tr-TR"))).ToList();
                 if (parts.Count > 0) mergedNames.Add($"{name} ({string.Join(", ", parts.Take(4))}{(parts.Count > 4 ? "…" : "")})");
@@ -751,6 +787,9 @@ public class MealPlansController : ControllerBase
             Cuisines = input.Cuisines.Where(MealVocabulary.IsCuisine).Distinct().Take(5).ToList(),
             DessertsPerWeek = Math.Clamp(input.DessertsPerWeek, 0, MealSlots.DessertDays.Length),
             Pantry = input.Pantry.Where(_catalog.Ingredients.ContainsKey).Distinct().Take(100).ToList(),
+            FavoriteProteins = input.FavoriteProteins.Where(MealVocabulary.IsProtein).Distinct().ToList(),
+            FavoriteBases = input.FavoriteBases.Where(MealVocabulary.IsBase).Distinct().ToList(),
+            TasteSaved = input.TasteSaved,
             AddSides = input.AddSides,
             Leftovers = input.Leftovers,
             Days = input.Days
@@ -849,6 +888,7 @@ public class MealPlansController : ControllerBase
     private sealed class PlanContext
     {
         public string Scope { get; set; } = PersonalScope;
+        public int UserId { get; set; }
         public int? HouseId { get; set; }
         public DateOnly WeekStart { get; set; }
         public List<Member> Participants { get; set; } = new();
