@@ -336,7 +336,7 @@
     "Tencerede {aycicek-yagi} yağda {kiyma} kıymayı kavur; soğan ve biberi ekleyip 4 dakika pişir.",
     "{kimyon} kimyon ve {pul-biber} pul biberi ekleyip 30 saniye çevir.",
     "{rende-domates} rende domates, {kuru-fasulye} haşlanmış fasulye, {misir} mısır, {tuz} tuz ve {su:80} sıcak suyu ekle; kısık ateşte 25 dakika pişir."]},
-  {"id":"tavuk-sote","name":"Tavuk sote","type":"ana","meals":["ogle","aksam"],"minutes":30,"styles":["ev","pratik","fit"],"keeps":true,"sides":["bulgur-pilavi","pirinc-pilavi"],
+  {"id":"tavuk-sote","name":"Tavuk sote","type":"ana","meals":["ogle","aksam"],"minutes":30,"styles":["ev","pratik","fit"],"keeps":true,"sides":["pirinc-pilavi","bulgur-pilavi"],
    "items":[["tavuk-gogus",150],["biber",50],["kapya",40],["domates",80],["sogan",30],["aycicek-yagi",10],["tuz",1.5],["karabiber",0.3]],
    "steps":[
     "{tavuk-gogus} tavuğu kuşbaşı doğra; {sogan} soğan, {biber} biber ve {kapya} kapya biberi şerit doğra.",

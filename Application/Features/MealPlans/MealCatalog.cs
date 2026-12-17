@@ -98,6 +98,8 @@ public sealed class MealRecipe
     [JsonIgnore] public string ProteinKind { get; internal set; } = "veg";
     /// <summary>Yemeğin tabanı (makarna, pilav, bulgur, lavas); aynı tabanın haftada çok tekrarını önlemek için.</summary>
     [JsonIgnore] public string? Base { get; internal set; }
+    /// <summary>Kullanıcıya gösterilen protein grubu: tavuk, kiyma, et, balik, bakliyat, yumurta, sebze.</summary>
+    [JsonIgnore] public string ProteinGroup { get; internal set; } = "sebze";
     [JsonIgnore] public bool IsAnimalMain => ProteinKind is "red" or "poultry" or "fish";
     [JsonIgnore] public bool IsVegetarian { get; internal set; }
     [JsonIgnore] public bool IsPescatarian { get; internal set; }
@@ -220,10 +222,21 @@ public sealed class MealCatalog
             recipe.ProteinKind = new[] { "red", "poultry", "fish" }.FirstOrDefault(kindGrams.ContainsKey)
                 ?? kindGrams.OrderByDescending(entry => entry.Value).Select(entry => entry.Key).FirstOrDefault()
                 ?? (items.Any(item => ingredients[item.IngredientId].Kind == "dairy") ? "dairy" : "veg");
+            recipe.ProteinGroup = recipe.ProteinKind switch
+            {
+                "poultry" => "tavuk",
+                "red" => items.Where(item => item.IngredientId == "kiyma").Sum(item => item.Grams) * 2 >= kindGrams["red"] ? "kiyma" : "et",
+                "fish" => "balik",
+                "legume" => "bakliyat",
+                "egg" => "yumurta",
+                _ => "sebze",
+            };
             recipe.Base = items.Select(item => item.IngredientId).FirstOrDefault(id => id is "makarna" or "eriste") is not null ? "makarna"
                 : items.Any(item => item.IngredientId == "lavas" && item.Grams >= 60) ? "lavas"
                 : items.Any(item => item.IngredientId == "pirinc" && item.Grams >= 50) ? "pilav"
                 : items.Any(item => item.IngredientId == "bulgur" && item.Grams >= 50) ? "bulgur"
+                : items.Any(item => item.IngredientId == "ekmek" && item.Grams >= 80) ? "ekmek"
+                : items.Any(item => item.IngredientId == "patates" && item.Grams >= 150) ? "patates"
                 : null;
             recipe.IsPescatarian = items.All(item => ingredients[item.IngredientId].Kind is not ("red" or "poultry"));
             recipe.IsVegetarian = recipe.IsPescatarian && items.All(item => ingredients[item.IngredientId].Kind != "fish");

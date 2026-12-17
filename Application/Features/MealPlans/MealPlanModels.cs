@@ -47,6 +47,12 @@ public sealed class FoodPreferences
     public List<string> Cuisines { get; set; } = new();
     /// <summary>Haftalık tatlı sayısı (0-3).</summary>
     public int DessertsPerWeek { get; set; }
+    /// <summary>Evde en çok yenen protein grupları: tavuk, kiyma, et, balik, bakliyat, yumurta, sebze. Plan bunlara ağırlık verir.</summary>
+    public List<string> FavoriteProteins { get; set; } = new();
+    /// <summary>Sevilen yemek tabanları: pilav, makarna, bulgur, durum (lavaş/ekmek arası), patates.</summary>
+    public List<string> FavoriteBases { get; set; } = new();
+    /// <summary>Kullanıcı damak zevki tercihlerini (sevdikleri/sevmedikleri) bir kez onayladı; sihirbaz bu adımı tekrar sormaz.</summary>
+    public bool TasteSaved { get; set; }
     /// <summary>Evde genelde bulunan malzemeler ("Bugün ne pişirsem" için).</summary>
     public List<string> Pantry { get; set; } = new();
     public bool AddSides { get; set; } = true;
@@ -84,6 +90,8 @@ public sealed class MealPlanInput
     public int? Seed { get; set; }
     /// <summary>Mevsim kontrolü için ay (1-12); verilmezse bugünün ayı.</summary>
     public int? Month { get; set; }
+    /// <summary>Son haftaların planlarında çıkan yemekler; her hafta aynı yemek gelmesin diye hafifçe geri itilir.</summary>
+    public HashSet<string> RecentRecipeIds { get; set; } = new();
 }
 
 public sealed class MealPlanResult

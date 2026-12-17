@@ -1,0 +1,99 @@
+[
+  {"id":"pilav-ustu-tavuk","name":"Pilav üstü tavuk","type":"ana","cuisine":"turk","difficulty":"kolay","meals":["ogle","aksam"],"minutes":40,"styles":["ev","ekonomik","pratik"],"keeps":true,"sides":["tursu-salata","cacik"],
+   "items":[["tavuk-gogus",130],["pirinc",90],["tereyagi",10],["aycicek-yagi",8],["tuz",2],["karabiber",0.3],["pul-biber",0.5]],
+   "steps":[
+    "{pirinc} pirinci ılık tuzlu suda 15 dakika beklet, sonra suyu berrak akana kadar yıka ve süz.",
+    "{tavuk-gogus} tavuğu {su:400} su ve yarım çay kaşığı tuzla kapağı kapalı 20 dakika haşla; tavuğu çıkar, suyunu sakla.",
+    "Tencerede {tereyagi} tereyağını erit, pirinci 2 dakika kavur.",
+    "{su=pirinc*1.6} tavuk suyu ve kalan tuzu ekle; kaynayınca altını en kısığa al, kapağı kapalı suyunu çekene kadar 12-15 dakika pişir. Ocaktan alıp 10 dakika demlendir.",
+    "Tavuğu iri didikle; tavada {aycicek-yagi} yağla {pul-biber} pul biber ve {karabiber} karabiberle 3 dakika, kenarları kızarana kadar çevir.",
+    "Pilavı tabağa al, tavukları üstüne koyup servis et."],
+   "methods":{
+    "duduklu":{"minutes":30,"steps":[
+     "{pirinc} pirinci ılık tuzlu suda 15 dakika beklet, yıka ve süz.",
+     "{tavuk-gogus} tavuğu düdüklüde {su:400} su ve yarım çay kaşığı tuzla, düdük öttükten sonra 8 dakika pişir; buharını alıp tavuğu çıkar, suyunu sakla.",
+     "Tencerede {tereyagi} tereyağında pirinci 2 dakika kavur; {su=pirinc*1.6} tavuk suyu ve kalan tuzu ekleyip kısık ateşte 12-15 dakika pişir, 10 dakika demlendir.",
+     "Tavuğu didikle; {aycicek-yagi} yağda {pul-biber} pul biber ve {karabiber} karabiberle 3 dakika çevirip pilavın üstüne koy."]}}},
+  {"id":"tavuk-tantuni","name":"Tavuk tantuni","type":"ana","cuisine":"sokak","difficulty":"kolay","meals":["ogle","aksam"],"minutes":25,"styles":["ev","pratik"],"keeps":false,
+   "items":[["tavuk-gogus",130],["lavas",70],["domates",60],["sogan",30],["maydanoz",8],["pul-biber",0.7],["kimyon",0.5],["limon",10],["aycicek-yagi",10],["tuz",1.5]],
+   "steps":[
+    "{tavuk-gogus} tavuğu kibrit çöpü inceliğinde doğra.",
+    "{sogan} soğanı ince piyazlık doğra; {maydanoz} maydanoz, {pul-biber:0.5} pul biber ve bir tutam tuzla ovup piyaz yap.",
+    "Geniş tavada {aycicek-yagi} yağı iyice ısıt; tavukları yüksek ateşte suyunu çekene kadar 6-7 dakika kavur.",
+    "Kalan pul biber, {kimyon} kimyon ve kalan tuzu ekle; 2 yemek kaşığı su gezdirip 1 dakika daha çevir.",
+    "{lavas} lavaşları tavanın kenarında tavuğun yağıyla 20-30 saniye ısıt.",
+    "Lavaşa tavuk, küp doğranmış {domates} domates ve piyazı koy; {limon} limon sıkıp sar."]},
+  {"id":"tavuk-doner-tava","name":"Tavada tavuk döner dürüm","type":"ana","cuisine":"sokak","difficulty":"kolay","meals":["ogle","aksam"],"minutes":30,"styles":["ev","pratik"],"keeps":false,
+   "items":[["tavuk-but",150],["yogurt",30],["salca",8],["sarimsak",3],["pul-biber",0.5],["kimyon",0.5],["kekik",0.3],["aycicek-yagi",10],["tuz",1.5],["lavas",70],["domates",40],["tursu",20,"opt"],["mayonez",10,"opt"]],
+   "steps":[
+    "{tavuk-but} tavuk butu ince şeritler hâlinde doğra.",
+    "{yogurt} yoğurt, {salca} salça, ezilmiş {sarimsak} sarımsak, {pul-biber} pul biber, {kimyon} kimyon, {kekik} kekik, {aycicek-yagi:0.5} yağ ve {tuz} tuzla karıştırıp tavuğa iyice yedir; en az 15 dakika (vaktin varsa buzdolabında 1 gece) beklet.",
+    "Geniş tavada kalan yağı iyice ısıt; tavukları yüksek ateşte, çok karıştırmadan kenarları kızarana kadar 8-10 dakika pişir.",
+    "{lavas} lavaşı ısıt; istersen {mayonez} mayonez sür, tavuk, doğranmış {domates} domates ve {tursu} turşu koyup sar."],
+   "methods":{
+    "airfryer":{"minutes":25,"steps":[
+     "{tavuk-but} tavuk butu ince şeritler hâlinde doğra.",
+     "{yogurt} yoğurt, {salca} salça, ezilmiş {sarimsak} sarımsak, {pul-biber} pul biber, {kimyon} kimyon, {kekik} kekik, {aycicek-yagi} yağ ve {tuz} tuzla karıştırıp tavuğa yedir, 15 dakika beklet.",
+     "Sepete yay; airfryer'da 200°C'de 12-14 dakika, yarısında karıştırarak pişir.",
+     "{lavas} lavaşı ısıt; istersen {mayonez} mayonez sür, tavuk, {domates} domates ve {tursu} turşu koyup sar."]}}},
+  {"id":"kiymali-patates","name":"Kıymalı patates yemeği","type":"ana","cuisine":"turk","difficulty":"kolay","meals":["ogle","aksam"],"minutes":40,"styles":["ev","ekonomik"],"keeps":true,"sides":["pirinc-pilavi","cacik"],
+   "items":[["kiyma",90],["patates",220],["sogan",40],["biber",30],["salca",10],["aycicek-yagi",10],["tuz",2],["karabiber",0.3],["pul-biber",0.5]],
+   "steps":[
+    "{sogan} soğanı küçük, {biber} biberi halka doğra; {patates} patatesleri soyup kalın küp doğra.",
+    "Tencerede {aycicek-yagi} yağı ısıt, {kiyma} kıymayı suyunu çekip tane tane olana kadar 5-6 dakika kavur.",
+    "Soğan ve biberi ekle, 3 dakika çevir; {salca} salçayı ekleyip 1 dakika kavur.",
+    "Patatesleri, {tuz} tuz, {karabiber} karabiber ve {pul-biber} pul biberi ekle; {su:250} sıcak su koy.",
+    "Kaynayınca kısık ateşte, kapağı kapalı patatesler yumuşayana kadar 20-25 dakika pişir."],
+   "methods":{
+    "duduklu":{"minutes":25,"steps":[
+     "{sogan} soğanı küçük, {biber} biberi halka doğra; {patates} patatesleri kalın küp doğra.",
+     "Düdüklüde {aycicek-yagi} yağda {kiyma} kıymayı 5-6 dakika kavur; soğan, biber ve {salca} salçayı ekleyip 3 dakika çevir.",
+     "Patates, {tuz} tuz, {karabiber} karabiber, {pul-biber} pul biber ve {su:180} sıcak suyu ekle; kapağı kapat, düdük öttükten sonra 6 dakika pişir.",
+     "Buharı kendiliğinden insin, sonra kapağı aç."]}}},
+  {"id":"kiymali-pilav","name":"Kıymalı pilav","type":"ana","cuisine":"turk","difficulty":"kolay","meals":["ogle","aksam"],"minutes":35,"styles":["ev","ekonomik"],"keeps":true,"sides":["cacik","tursu-salata"],
+   "items":[["pirinc",90],["kiyma",60],["sogan",20],["tereyagi",10],["bezelye",20,"opt"],["tuz",2],["karabiber",0.3]],
+   "steps":[
+    "{pirinc} pirinci ılık tuzlu suda 15 dakika beklet, sonra yıkayıp süz.",
+    "Tencerede {tereyagi} tereyağını erit; küçük doğranmış {sogan} soğanı 2 dakika, {kiyma} kıymayı ekleyip suyunu çekene kadar 5 dakika kavur.",
+    "Pirinci ekle, 2 dakika çevir; istersen {bezelye} bezelyeyi koy.",
+    "{su=pirinc*1.6} sıcak su, {tuz} tuz ve {karabiber} karabiberi ekle; kaynayınca altını en kısığa al, kapağı kapalı 12-15 dakika suyunu çekene kadar pişir.",
+    "Ocaktan alıp kapağın altına kâğıt havlu koyarak 10 dakika demlendir."]},
+  {"id":"firin-kofte-patates","name":"Fırında köfte patates","type":"ana","cuisine":"turk","difficulty":"kolay","meals":["ogle","aksam"],"minutes":50,"styles":["ev"],"keeps":true,"equip":["firin"],
+   "items":[["kiyma",110],["sogan",30],["ekmek",15],["patates",180],["domates",60],["biber",30],["salca",8],["aycicek-yagi",10],["kimyon",0.5],["tuz",2],["karabiber",0.3]],
+   "steps":[
+    "{ekmek} bayat ekmeği ıslatıp sık; {sogan} soğanı rendele.",
+    "{kiyma} kıyma, ekmek, soğan, {kimyon} kimyon, {tuz:0.5} tuz ve {karabiber} karabiberi 3-4 dakika yoğur; ceviz büyüklüğünde köfteler yap.",
+    "{patates} patatesleri soyup elma dilim doğra; {aycicek-yagi} yağ ve kalan tuzla harmanla, tepsiye yay.",
+    "Köfteleri patateslerin arasına diz; dilimlenmiş {domates} domates ve {biber} biberleri üstüne koy.",
+    "{salca} salçayı {su:120} sıcak suyla açıp tepsiye gezdir.",
+    "200°C fırında 35-40 dakika, patatesler yumuşayıp köfteler kızarana kadar pişir."],
+   "methods":{
+    "airfryer":{"minutes":35,"steps":[
+     "{ekmek} bayat ekmeği ıslatıp sık; {sogan} soğanı rendele.",
+     "{kiyma} kıyma, ekmek, soğan, {kimyon} kimyon, {tuz:0.5} tuz ve {karabiber} karabiberi yoğurup köfte yap.",
+     "{patates} patatesleri elma dilim doğra, {aycicek-yagi} yağ ve kalan tuzla harmanla; airfryer'da 190°C'de 15 dakika pişir.",
+     "Köfteleri, {domates} domates ve {biber} biberleri ekle; 200°C'de 12-15 dakika, yarısında çevirerek pişir.",
+     "{salca} salçayı 2 yemek kaşığı sıcak suyla açıp üstüne gezdirerek servis et."]}}},
+  {"id":"tavuklu-bulgur-pilavi","name":"Tavuklu bulgur pilavı","type":"ana","cuisine":"turk","difficulty":"kolay","meals":["ogle","aksam"],"minutes":35,"styles":["ev","ekonomik","fit"],"keeps":true,"sides":["cacik","coban-salata"],
+   "items":[["tavuk-gogus",90],["bulgur",80],["sogan",25],["biber",25],["salca",8],["tereyagi",10],["tuz",2],["karabiber",0.3]],
+   "steps":[
+    "{tavuk-gogus} tavuğu küçük küp, {sogan} soğanı ve {biber} biberi küçük doğra.",
+    "Tencerede {tereyagi} tereyağında tavukları suyunu çekene kadar 5 dakika kavur.",
+    "Soğan ve biberi ekle, 3 dakika çevir; {salca} salçayı ekleyip 1 dakika kavur.",
+    "{bulgur} bulguru ekle, 2 dakika karıştır.",
+    "{su=bulgur*2} sıcak su, {tuz} tuz ve {karabiber} karabiberi ekle; kaynayınca kısık ateşte, kapağı kapalı suyunu çekene kadar 15 dakika pişir, 10 dakika demlendir."]},
+  {"id":"kiymali-lavas-boregi","name":"Kıymalı lavaş böreği","type":"ana","cuisine":"turk","difficulty":"kolay","meals":["ogle","aksam"],"minutes":40,"styles":["ev","pratik"],"keeps":true,"equip":["firin"],"sides":["cacik"],
+   "items":[["lavas",70],["kiyma",60],["sogan",25],["yumurta",30],["sut",40],["aycicek-yagi",10],["maydanoz",6],["tuz",1.5],["karabiber",0.3]],
+   "steps":[
+    "Tavada {aycicek-yagi:0.5} yağda küçük doğranmış {sogan} soğanı 2 dakika, {kiyma} kıymayı ekleyip 6-7 dakika kavur; {tuz:0.5} tuz, {karabiber} karabiber ve kıyılmış {maydanoz} maydanozla karıştırıp ılıt.",
+    "{yumurta} yumurta, {sut} süt, kalan yağ ve kalan tuzu çırp.",
+    "{lavas} lavaşları ikiye kes; her parçaya sostan sür, kıymalı harçtan koyup rulo yap.",
+    "Ruloları yağlı tepsiye diz, kalan sosu üstlerine sür.",
+    "190°C fırında 20-25 dakika, üstü kızarana kadar pişir."],
+   "methods":{
+    "airfryer":{"minutes":30,"steps":[
+     "Tavada {aycicek-yagi:0.5} yağda küçük doğranmış {sogan} soğanı 2 dakika, {kiyma} kıymayı ekleyip 6-7 dakika kavur; {tuz:0.5} tuz, {karabiber} karabiber ve {maydanoz} maydanozla karıştırıp ılıt.",
+     "{yumurta} yumurta, {sut} süt, kalan yağ ve kalan tuzu çırp.",
+     "{lavas} lavaşları ikiye kes; sostan sürüp kıymalı harçla rulo yap, kalan sosu üstlerine sür.",
+     "Yağlı kâğıt serili sepette 180°C'de 12-15 dakika, üstü kızarana kadar pişir."]}}}
+]
