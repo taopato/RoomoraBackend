@@ -173,11 +173,28 @@ public class MealPlansController : ControllerBase
             await SavePreferencesAsync(userId.Value, Sanitize(prefs), ct);
         }
         var suggestions = RecipeExplorer.Suggest(_catalog, prefs, request);
+        // Az malzeme seçilince (dolap listesi de boşsa) hiçbir tarif 2 eksikle çıkmayabiliyor;
+        // boş ekran yerine biraz daha alışveriş isteyen en yakın tarifleri göster.
+        var widened = false;
+        if (suggestions.Count < 3 && request.MaxMissing < 5)
+        {
+            var wider = RecipeExplorer.Suggest(_catalog, prefs, new SuggestRequest
+            {
+                Have = request.Have, Servings = request.Servings, Meal = request.Meal, Type = request.Type,
+                MaxMinutes = request.MaxMinutes, MaxMissing = 5, Limit = 12,
+            });
+            if (wider.Count > suggestions.Count)
+            {
+                suggestions = wider;
+                widened = true;
+            }
+        }
         return Ok(new
         {
             ready = suggestions.Where(item => item.Missing.Count == 0),
             almost = suggestions.Where(item => item.Missing.Count > 0),
             pantry = prefs.Pantry,
+            widened,
         });
     }
 
@@ -195,15 +212,7 @@ public class MealPlansController : ControllerBase
     {
         var userId = CurrentUserId();
         if (userId is null) return Unauthorized();
-        // Tat testi beğenileri ve kiler listesi kendi uçlarından yönetilir; bu alanları bilmeyen eski
-        // uygulama sürümleri tercihleri kaydederken onları silmesin diye boş gelirse mevcutlar korunur.
-        var existing = await LoadPreferencesAsync(userId.Value, ct);
-        if (existing is not null)
-        {
-            if (preferences.LikedRecipeIds.Count == 0) preferences.LikedRecipeIds = existing.LikedRecipeIds;
-            if (preferences.DislikedRecipeIds.Count == 0) preferences.DislikedRecipeIds = existing.DislikedRecipeIds;
-            if (preferences.Pantry.Count == 0) preferences.Pantry = existing.Pantry;
-        }
+        KeepOwnedLists(preferences, await LoadPreferencesAsync(userId.Value, ct));
         var clean = Sanitize(preferences);
         await SavePreferencesAsync(userId.Value, clean, ct);
         return Ok(clean);
@@ -530,7 +539,17 @@ public class MealPlansController : ControllerBase
             Seed = request.Seed,
         };
 
-        var own = request.Preferences is not null ? Sanitize(request.Preferences) : await LoadPreferencesAsync(userId, ct) ?? DefaultPreferences();
+        var stored = await LoadPreferencesAsync(userId, ct);
+        FoodPreferences own;
+        if (request.Preferences is not null)
+        {
+            KeepOwnedLists(request.Preferences, stored);
+            own = Sanitize(request.Preferences);
+        }
+        else
+        {
+            own = stored ?? DefaultPreferences();
+        }
         context.OwnPreferences = own;
 
         if (request.HouseId is int houseId and > 0)
@@ -682,6 +701,18 @@ public class MealPlansController : ControllerBase
             .OrderBy(member => member.JoinedDate)
             .Select(member => new Member(member.UserId, (member.User.FirstName + " " + member.User.LastName).Trim()))
             .ToListAsync(ct);
+
+    /// <summary>
+    /// Beğenilen/sevilmeyen tarifler ve kiler listesi yalnız tat testi ve kiler uçlarından değişir.
+    /// Sihirbaz ya da eski uygulama sürümü tercih gönderirken bu listeler her zaman kayıttakinden alınır;
+    /// böylece ekranda açık kalmış eski bir kopya yeni cevapları ezmez.
+    /// </summary>
+    private static void KeepOwnedLists(FoodPreferences incoming, FoodPreferences? stored)
+    {
+        incoming.LikedRecipeIds = stored?.LikedRecipeIds ?? new();
+        incoming.DislikedRecipeIds = stored?.DislikedRecipeIds ?? new();
+        incoming.Pantry = stored?.Pantry ?? new();
+    }
 
     private async Task<FoodPreferences?> LoadPreferencesAsync(int userId, CancellationToken ct)
     {
