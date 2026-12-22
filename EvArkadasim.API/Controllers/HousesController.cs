@@ -5,6 +5,8 @@ using Application.Features.Houses.Queries.GetHouseMembersWithDebts;
 using Application.Features.Houses.Queries.GetUserDebtBetween;
 using Application.Features.Houses.Queries.GetUserDebts;
 using Application.Features.Houses.Queries.GetUserHouses;
+using Application.Features.Invitations;
+using Application.Features.Invitations.Commands.CreateInviteLink;
 using Application.Features.Invitations.Commands.SendInvitation;
 using Application.Features.Invitations.Dtos;
 using Application.Services.Repositories;
@@ -188,10 +190,27 @@ namespace WebAPI.Controllers
             return Ok(result);
         }
 
+        // WhatsApp vb. ile paylaşılan link ve kod; süresi dolmamışsa aynı link döner
+        [HttpPost("{houseId:int}/invitations/link")]
+        public async Task<IActionResult> CreateInviteLink(int houseId, [FromBody] CreateInviteLinkRequestDto? request)
+        {
+            var currentUserId = GetCurrentUserId();
+            if (currentUserId is null)
+                return Unauthorized();
+            if (!await _houseRepository.IsActiveMemberAsync(houseId, currentUserId.Value))
+                return Forbid();
+
+            return Ok(await _mediator.Send(new CreateInviteLinkCommand
+            {
+                HouseId = houseId,
+                Renew = request?.Renew ?? false
+            }));
+        }
+
         [HttpPost("AcceptInvitation")]
         public async Task<IActionResult> AcceptInvitation([FromBody] AcceptInvitationRequestDto request)
         {
-            var invitationCode = request.InvitationCode?.Trim();
+            var invitationCode = InviteCodes.Normalize(request.InvitationCode);
             if (string.IsNullOrWhiteSpace(invitationCode))
             {
                 return BadRequest(new { message = "Davet kodu zorunludur." });
@@ -212,12 +231,12 @@ namespace WebAPI.Controllers
             var invitation = await _invitationRepository.GetByCodeAsync(invitationCode);
             if (invitation == null)
             {
-                return BadRequest(new { message = "Gecersiz davet linki." });
+                return BadRequest(new { message = "Davet bulunamadı. Kodu kontrol et ya da yeni link iste." });
             }
 
             if (invitation.ExpiresAt.HasValue && invitation.ExpiresAt.Value < DateTime.UtcNow)
             {
-                return BadRequest(new { message = "Davet linkinin suresi dolmustur." });
+                return BadRequest(new { message = "Davetin süresi dolmuş. Yeni link iste." });
             }
 
             if (!string.IsNullOrWhiteSpace(invitation.Email) &&
@@ -226,10 +245,11 @@ namespace WebAPI.Controllers
                 return BadRequest(new { message = "Bu davet farkli bir e-posta adresine gonderilmis." });
             }
 
+            var isShared = InviteCodes.IsShared(invitation);
             var alreadyMember = await _houseRepository.IsActiveMemberAsync(invitation.HouseId, userId);
             if (!alreadyMember)
             {
-                if (!string.Equals(invitation.Status, "Pending", StringComparison.OrdinalIgnoreCase))
+                if (!isShared && !string.Equals(invitation.Status, "Pending", StringComparison.OrdinalIgnoreCase))
                 {
                     return BadRequest(new { message = "Bu davet daha once kullanilmis." });
                 }
@@ -243,16 +263,26 @@ namespace WebAPI.Controllers
                 });
             }
 
-            invitation.Status = "Accepted";
-            invitation.AcceptedByUserId = userId;
-            invitation.AcceptedAt = DateTime.UtcNow;
-            await _invitationRepository.UpdateAsync(invitation);
+            // Paylaşılan link tek kişiyle bitmez; ev arkadaşlarının hepsi aynı linki kullanır
+            if (!isShared)
+            {
+                invitation.Status = "Accepted";
+                invitation.AcceptedByUserId = userId;
+                invitation.AcceptedAt = DateTime.UtcNow;
+                await _invitationRepository.UpdateAsync(invitation);
+            }
+
+            var house = await _houseRepository.GetByIdAsync(invitation.HouseId);
+            if (!alreadyMember)
+                await NotifyMemberJoinedAsync(house, user);
 
             return Ok(new
             {
                 success = true,
-                message = alreadyMember ? "Zaten bu evin uyesisiniz." : "Eve basariyla katildiniz.",
-                houseId = invitation.HouseId
+                message = alreadyMember ? "Zaten bu grubun üyesisin." : "Gruba katıldın.",
+                houseId = invitation.HouseId,
+                houseName = house.Name,
+                groupType = house.GroupType
             });
         }
 
@@ -374,6 +404,24 @@ namespace WebAPI.Controllers
 
             var result = await _mediator.Send(new GetUserDebtBetweenQuery { HouseId = houseId, UserAId = userAId, UserBId = userBId });
             return Ok(result);
+        }
+
+        // Link başkasının eline geçerse evdekiler yeni üyeyi hemen görsün
+        private async Task NotifyMemberJoinedAsync(House house, User joined)
+        {
+            var name = $"{joined.FirstName} {joined.LastName}".Trim();
+            foreach (var member in house.HouseMembers.Where(m => m.IsActive && m.UserId != joined.Id))
+            {
+                await _pushNotifications.SendAsync(
+                    member.UserId,
+                    "group",
+                    "Gruba yeni üye katıldı",
+                    $"{name}, {house.Name} grubuna katıldı.",
+                    "New group member",
+                    $"{name} joined {house.Name}.",
+                    data: new { route = "EvUyeleri", houseId = house.Id, houseName = house.Name },
+                    ct: HttpContext.RequestAborted);
+            }
         }
 
         private int? GetCurrentUserId()

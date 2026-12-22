@@ -1,6 +1,7 @@
 // Application/Features/Auths/Commands/VerifyCodeAndRegister/VerifyCodeAndRegisterCommandHandler.cs
 using MediatR;
 using Application.Features.Auths.Dtos;
+using Application.Features.Invitations;
 using Application.Services.Repositories;
 using Core.Security.Hashing;
 using Core.Security.JWT;
@@ -47,6 +48,10 @@ namespace Application.Features.Auths.Commands.VerifyCodeAndRegister
                     throw new InvalidOperationException("Geçersiz davet linki.");
                 if (invitation.ExpiresAt.HasValue && invitation.ExpiresAt.Value < DateTime.UtcNow)
                     throw new InvalidOperationException("Davet linkinin süresi dolmuştur.");
+                // Paylaşılan link e-postaya gitmediği için adresin sahibi olduğunu kanıtlamaz;
+                // bu kişiler e-posta koduyla kayıt olup daveti sonra kabul eder.
+                if (string.IsNullOrWhiteSpace(invitation.Email) || InviteCodes.IsShared(invitation))
+                    throw new InvalidOperationException("Önce Roomora'da hesap oluştur, sonra davet linkine tekrar dokun.");
                 if (invitation.Status != "Pending")
                     throw new InvalidOperationException("Bu davet linki daha önce kullanılmış.");
                 // E-posta kontrolü: link hangi e-posta ile gönderildiyse o kullanılmalı

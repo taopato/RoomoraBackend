@@ -8,11 +8,16 @@ namespace Application.Features.Houses.Commands.LeaveHouse
     {
         private readonly IHouseMemberRepository _memberRepo;
         private readonly IHouseRepository _houseRepo;
+        private readonly IInvitationRepository _invitationRepo;
 
-        public LeaveHouseCommandHandler(IHouseMemberRepository memberRepo, IHouseRepository houseRepo)
+        public LeaveHouseCommandHandler(
+            IHouseMemberRepository memberRepo,
+            IHouseRepository houseRepo,
+            IInvitationRepository invitationRepo)
         {
             _memberRepo = memberRepo;
             _houseRepo = houseRepo;
+            _invitationRepo = invitationRepo;
         }
 
         public async Task<Unit> Handle(LeaveHouseCommand request, CancellationToken ct)
@@ -40,6 +45,9 @@ namespace Application.Features.Houses.Commands.LeaveHouse
 
             await _memberRepo.UpdateAsync(member);
             await _memberRepo.SaveChangesAsync();
+
+            // Ayrılan kişi elindeki eski linkle geri giremesin
+            await _invitationRepo.RevokeSharedAsync(request.HouseId);
 
             return Unit.Value;
         }
