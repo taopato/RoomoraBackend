@@ -20,7 +20,16 @@ roomora.takosware.com {
 		redir roomora:/{uri} 302
 	}
 
-	respond "Roomora" 200
+	# WhatsApp'tan paylaşılan davet linkinin sayfası (API üretir)
+	handle /davet/* {
+		reverse_proxy roomora-gateway:80 {
+			header_up Host api.roomora.builtwhys.space
+		}
+	}
+
+	handle {
+		respond "Roomora" 200
+	}
 }
 
 # Keep the former path routes during the transition so installed preview

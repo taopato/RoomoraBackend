@@ -1,4 +1,5 @@
-﻿using Application.Services.Repositories;
+﻿using Application.Features.Invitations;
+using Application.Services.Repositories;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Persistence.Contexts;
@@ -38,6 +39,21 @@ public class EfInvitationRepository : IInvitationRepository
     {
         _context.Invitations.Update(invitation);
         await _context.SaveChangesAsync();
+    }
+
+    public async Task<Invitation?> GetSharedAsync(int houseId, DateTime validAfter)
+    {
+        return await _context.Invitations
+            .Where(i => i.HouseId == houseId && i.Status == InviteCodes.SharedStatus && i.ExpiresAt > validAfter)
+            .OrderByDescending(i => i.ExpiresAt)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task RevokeSharedAsync(int houseId)
+    {
+        await _context.Invitations
+            .Where(i => i.HouseId == houseId && i.Status == InviteCodes.SharedStatus)
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.Status, InviteCodes.RevokedStatus));
     }
 
 }
