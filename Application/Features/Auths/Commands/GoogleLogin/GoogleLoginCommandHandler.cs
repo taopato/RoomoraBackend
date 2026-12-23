@@ -1,5 +1,6 @@
 using Application.Features.Auths.Dtos;
 using Application.Services.Repositories;
+using Core.Security;
 using Core.Security.Hashing;
 using Core.Security.JWT;
 using Domain.Entities;
@@ -28,7 +29,8 @@ namespace Application.Features.Auths.Commands.GoogleLogin
             GoogleLoginCommand request,
             CancellationToken cancellationToken)
         {
-            var user = await _userRepo.GetByEmailAsync(request.Email);
+            var email = EmailAddresses.Normalize(request.Email);
+            var user = await _userRepo.GetByEmailAsync(email);
             if (user == null)
             {
                 var safeFullName = string.IsNullOrWhiteSpace(request.FullName)
@@ -43,7 +45,7 @@ namespace Application.Features.Auths.Commands.GoogleLogin
                 {
                     FirstName = firstName,
                     LastName = lastName,
-                    Email = request.Email,
+                    Email = email,
                     PasswordHash = HashingHelper.CreatePasswordHash(Guid.NewGuid().ToString("N")),
                     CreatedAt = DateTime.UtcNow,
                     RegistrationDate = DateTime.UtcNow

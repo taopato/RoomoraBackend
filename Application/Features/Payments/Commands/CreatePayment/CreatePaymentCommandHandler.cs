@@ -56,6 +56,9 @@ namespace Application.Features.Payments.Commands.CreatePayment
                 if (contract is null)
                     throw new InvalidOperationException("Contract not found");
 
+                if (contract.HouseId != request.HouseId)
+                    throw new InvalidOperationException("Charge not found");
+
                 // alacaklı, sözleşmenin payer'ı mı?
                 if (contract.PayerUserId != request.AlacakliUserId)
                     throw new InvalidOperationException("Alacaklı, sözleşmenin payer'ı olmalı");
