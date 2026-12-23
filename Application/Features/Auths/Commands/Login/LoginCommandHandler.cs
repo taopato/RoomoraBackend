@@ -24,12 +24,28 @@ namespace Application.Features.Auths.Commands.Login
             LoginCommand request,
             CancellationToken cancellationToken)
         {
-            var user = await _userRepo.GetByEmailAsync(request.Email)
-                       ?? throw new UnauthorizedAccessException("Bu e-posta ile kayitli bir kullanici bulunamadi. Lutfen once uye olun.");
+            // Hesabın olup olmadığı ne mesajdan ne de yanıt süresinden anlaşılmalı
+            var user = await _userRepo.GetByEmailAsync(request.Email);
+            if (user is null)
+            {
+                HashingHelper.VerifyDecoy(request.Password);
+                throw InvalidCredentials();
+            }
 
             if (!HashingHelper.VerifyPasswordHash(request.Password, user.PasswordHash))
-                throw new UnauthorizedAccessException("Sifreniz yanlis. Lutfen tekrar deneyin.");
+            {
+                // Eski özetin denetimi çok hızlıdır; süre farkı hesabı ele vermesin
+                if (HashingHelper.NeedsRehash(user.PasswordHash))
+                    HashingHelper.VerifyDecoy(request.Password);
+                throw InvalidCredentials();
+            }
 
+            // Eski biçimde saklanan şifre özeti ilk başarılı girişte güçlendirilir
+            if (HashingHelper.NeedsRehash(user.PasswordHash))
+            {
+                user.PasswordHash = HashingHelper.CreatePasswordHash(request.Password);
+                await _userRepo.UpdateAsync(user);
+            }
 
             AccessToken accessToken;
             try
@@ -53,5 +69,8 @@ namespace Application.Features.Auths.Commands.Login
                 Message = "Giriş başarılı!"
             };
         }
+
+        private static UnauthorizedAccessException InvalidCredentials() =>
+            new("E-posta veya şifre hatalı.");
     }
 }

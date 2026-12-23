@@ -1,4 +1,5 @@
 using MediatR;
+using Application.Common.Validation;
 using Application.Features.Users.Dtos;
 using Application.Services.Repositories;
 using Core.Security.Hashing;
@@ -49,8 +50,8 @@ namespace Application.Features.Users.Commands.UpdateProfile
                 if (!isCurrentValid)
                     throw new InvalidOperationException("Mevcut şifreniz hatalı.");
 
-                if (request.NewPassword.Length < 6)
-                    throw new InvalidOperationException("Yeni şifre en az 6 karakter olmalıdır.");
+                if (!PasswordValidationExtensions.IsStrongPassword(request.NewPassword))
+                    throw new InvalidOperationException(PasswordValidationExtensions.WeakPasswordMessage);
 
                 user.PasswordHash = HashingHelper.CreatePasswordHash(request.NewPassword);
             }

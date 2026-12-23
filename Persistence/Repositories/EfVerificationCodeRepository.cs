@@ -1,6 +1,7 @@
 ﻿// Persistence/Repositories/EfVerificationCodeRepository.cs
 using System.Threading.Tasks;
 using Application.Services.Repositories;
+using Core.Security;
 using Domain.Entities;
 using Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
@@ -21,8 +22,10 @@ namespace Persistence.Repositories
 
         public async Task<VerificationCode?> GetByEmailAndCodeAsync(string email, string code)
         {
+            var normalized = EmailAddresses.TryNormalize(email);
+            if (normalized is null) return null;
             return await _context.VerificationCodes
-                .FirstOrDefaultAsync(x => x.Email == email && x.Code == code);
+                .FirstOrDefaultAsync(x => x.Email == normalized && x.Code == code);
         }
 
         public async Task DeleteAsync(VerificationCode entity)
@@ -33,7 +36,8 @@ namespace Persistence.Repositories
 
         public async Task DeleteByEmailAsync(string email)
         {
-            _context.VerificationCodes.RemoveRange(_context.VerificationCodes.Where(x => x.Email == email));
+            var normalized = EmailAddresses.Normalize(email);
+            _context.VerificationCodes.RemoveRange(_context.VerificationCodes.Where(x => x.Email == normalized));
             await _context.SaveChangesAsync();
         }
     }

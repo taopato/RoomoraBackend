@@ -1,3 +1,5 @@
+using EvArkadasim.API.Security;
+using Microsoft.AspNetCore.RateLimiting;
 // EvArkadasim.API/Controllers/PaymentsController.cs
 using System;
 using System.IO;
@@ -66,6 +68,7 @@ namespace EvArkadasim.API.Controllers
 
         [HttpPost("CreatePayment")]
         [RequestSizeLimit(MaxDekontBytes)]
+        [EnableRateLimiting(RateLimits.Upload)]
         public async Task<IActionResult> CreatePayment([FromForm] CreatePaymentForm form)
         {
             var currentUserId = GetCurrentUserId();

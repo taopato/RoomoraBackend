@@ -3,9 +3,11 @@ using Application.Services.Repositories;
 using Core.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Core.Security;
+using EvArkadasim.API.Security;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Caching.Memory;
-using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using System.Text;
 using Application.Common.Email;
@@ -53,12 +55,13 @@ namespace EvArkadasim.API.Controllers
         }
 
         [HttpPost("request")]
+        [EnableRateLimiting(RateLimits.PublicMail)]
         public async Task<IActionResult> RequestDeletion(
             [FromBody] AccountDeletionRequest request,
             CancellationToken cancellationToken)
         {
-            var email = request.Email?.Trim().ToLowerInvariant() ?? string.Empty;
-            if (!new EmailAddressAttribute().IsValid(email))
+            var email = EmailAddresses.TryNormalize(request.Email);
+            if (email is null)
                 return Accepted(new { message = GenericRequestMessage });
 
             var throttleKey = $"account-deletion:{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(email)))}";
@@ -89,6 +92,7 @@ namespace EvArkadasim.API.Controllers
         }
 
         [HttpPost("confirm")]
+        [EnableRateLimiting(RateLimits.SignIn)]
         public async Task<IActionResult> ConfirmDeletion(
             [FromBody] AccountDeletionConfirmation request,
             CancellationToken cancellationToken)
