@@ -28,6 +28,9 @@ roomora.takosware.com {
 	}
 
 	handle {
+		# Mağazadaki site adresi tanıtım sayfasına gider
+		redir / https://takosware.com/roomora/ 302
+
 		respond "Roomora" 200
 	}
 }
