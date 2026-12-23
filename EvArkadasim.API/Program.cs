@@ -23,6 +23,7 @@ using Application.Services.Accounts;
 using Persistence.Services;
 using System.Security.Claims;
 using EvArkadasim.API.Services.Notifications;
+using EvArkadasim.API.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -56,6 +57,8 @@ builder.Services.AddScoped<IAccountDeletionService, AccountDeletionService>();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<SignInThrottle>();
+builder.Services.AddRoomoraRateLimits();
 builder.Services.AddHttpClient<IReceiptOcrService, ReceiptOcrService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(45);
@@ -235,6 +238,9 @@ builder.WebHost.ConfigureKestrel(options =>
         : 5118;
     options.ListenAnyIP(httpPort);
 
+    // JSON istekleri küçüktür; dosya uçları kendi [RequestSizeLimit] değerini kullanır.
+    options.Limits.MaxRequestBodySize = 1024 * 1024;
+
     var runningInContainer = string.Equals(
         Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"),
         "true",
@@ -346,6 +352,18 @@ app.UseExceptionHandler(exceptionApp =>
             return;
         }
 
+        if (exception is BadHttpRequestException badRequestException)
+        {
+            context.Response.StatusCode = badRequestException.StatusCode;
+            await context.Response.WriteAsJsonAsync(new
+            {
+                message = badRequestException.StatusCode == StatusCodes.Status413PayloadTooLarge
+                    ? "Gönderilen veri çok büyük."
+                    : "İstek okunamadı."
+            });
+            return;
+        }
+
         if (exception is KeyNotFoundException keyNotFoundException)
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
@@ -373,6 +391,7 @@ app.UseStaticFiles();
 app.UseCors(RemoteTestCorsPolicy);
 
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapGet("/health", async (AppDbContext db, CancellationToken cancellationToken) =>

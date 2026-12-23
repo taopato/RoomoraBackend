@@ -6,6 +6,7 @@ using Application.Features.Auths.Dtos;
 using Application.Common.Email;
 using Application.Services.Repositories;
 using Core.Interfaces;
+using Core.Security;
 using Domain.Entities;
 using MediatR;
 
@@ -36,7 +37,8 @@ namespace Application.Features.Auths.Commands.SendVerificationCode
                 ? "register"
                 : request.Purpose.Trim().ToLowerInvariant();
 
-            var existingUser = await _userRepo.GetByEmailAsync(request.Email);
+            var email = EmailAddresses.Normalize(request.Email);
+            var existingUser = await _userRepo.GetByEmailAsync(email);
             if (purpose == "register" && existingUser != null)
                 throw new InvalidOperationException("Bu e-posta zaten kayıtlı. Lütfen Şifremi unuttum akışını kullanın.");
 
@@ -44,12 +46,12 @@ namespace Application.Features.Auths.Commands.SendVerificationCode
                 throw new InvalidOperationException("Bu e-posta ile kayıtlı bir hesap bulunamadı.");
 
             // Önceki kodlar geçersiz olsun; aynı anda tek kod geçerli
-            await _codeRepo.DeleteByEmailAsync(request.Email);
+            await _codeRepo.DeleteByEmailAsync(email);
             var code = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
 
             var entity = new VerificationCode
             {
-                Email = request.Email,
+                Email = email,
                 Code = code,
                 CreatedAt = DateTime.UtcNow,
                 ExpiresAt = DateTime.UtcNow.AddMinutes(10)
@@ -57,7 +59,7 @@ namespace Application.Features.Auths.Commands.SendVerificationCode
             await _codeRepo.AddAsync(entity);
 
             await _mailService.SendEmailAsync(
-                request.Email,
+                existingUser?.Email ?? email,
                 purpose == "reset" ? "Roomora şifre yenileme kodun" : "Roomora doğrulama kodun",
                 RoomoraEmailTemplate.VerificationCode(code, purpose));
 

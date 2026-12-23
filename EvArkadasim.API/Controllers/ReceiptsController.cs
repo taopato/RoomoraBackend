@@ -1,3 +1,5 @@
+using EvArkadasim.API.Security;
+using Microsoft.AspNetCore.RateLimiting;
 using Application.Features.Expenses.Commands.CreateExpense;
 using Application.Features.Expenses.Commands.UpdateExpense;
 using Application.Features.Expenses.Dtos;
@@ -42,6 +44,7 @@ namespace EvArkadasim.API.Controllers
         }
 
         [HttpPost("Scan")]
+        [EnableRateLimiting(RateLimits.Upload)]
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(26_000_000)]
         public async Task<IActionResult> Scan([FromForm] ReceiptScanRequest request, CancellationToken cancellationToken)

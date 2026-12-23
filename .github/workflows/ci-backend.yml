@@ -28,6 +28,9 @@ jobs:
       - name: Expense validation smoke test
         run: dotnet run --project Tests/ExpenseValidationSmoke/ExpenseValidationSmoke.csproj --configuration Release --no-build
 
+      - name: Security smoke test
+        run: dotnet run --project Tests/SecuritySmoke/SecuritySmoke.csproj --configuration Release --no-build
+
       - name: Meal planner smoke test
         run: dotnet run --project Tests/MealPlannerSmoke/MealPlannerSmoke.csproj --configuration Release --no-build
 

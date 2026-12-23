@@ -1,3 +1,5 @@
+using EvArkadasim.API.Security;
+using Microsoft.AspNetCore.RateLimiting;
 using Application.Features.Houses.Commands.CreateHouse;
 using Application.Features.Houses.Commands.DeleteHouse;
 using Application.Features.Houses.Commands.LeaveHouse;
@@ -88,6 +90,7 @@ namespace WebAPI.Controllers
         }
 
         [HttpPost("{houseId:int}/CoverImage")]
+        [EnableRateLimiting(RateLimits.Upload)]
         [RequestSizeLimit(8 * 1024 * 1024)]
         public async Task<IActionResult> UploadCoverImage(int houseId, [FromForm] UploadHouseCoverForm form)
         {
@@ -164,6 +167,7 @@ namespace WebAPI.Controllers
         }
 
         [HttpPost("{houseId}/invitations")]
+        [EnableRateLimiting(RateLimits.Invite)]
         public async Task<IActionResult> SendInvitation(int houseId, [FromBody] SendInvitationRequestDto request)
         {
             var currentUserId = GetCurrentUserId();
@@ -174,7 +178,7 @@ namespace WebAPI.Controllers
 
             var command = new SendInvitationCommand { HouseId = houseId, Email = request.Email };
             var result = await _mediator.Send(command);
-            var invitedUser = await _userRepository.GetByEmailAsync(request.Email.Trim());
+            var invitedUser = await _userRepository.GetByEmailAsync(request.Email);
             if (invitedUser is not null)
             {
                 await _pushNotifications.SendAsync(

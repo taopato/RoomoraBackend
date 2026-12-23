@@ -1,12 +1,29 @@
+{
+	servers {
+		# Yalnizca dis Caddy (ayni Docker agi) guvenilir; istemci adresini o bildirir.
+		trusted_proxies static private_ranges
+	}
+}
+
+(gercek_ip) {
+	header_up X-Forwarded-For {client_ip}
+	header_up X-Real-IP {client_ip}
+	header_up X-Forwarded-Proto https
+}
+
 :80 {
 	@production host api.roomora.builtwhys.space
 	handle @production {
-		reverse_proxy api-production-blue:5118
+		reverse_proxy api-production-blue:5118 {
+			import gercek_ip
+		}
 	}
 
 	@staging host testapi.roomora.builtwhys.space
 	handle @staging {
-		reverse_proxy api-staging-blue:5118
+		reverse_proxy api-staging-green:5118 {
+			import gercek_ip
+		}
 	}
 
 	handle {

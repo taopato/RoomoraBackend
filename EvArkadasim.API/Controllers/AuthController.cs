@@ -6,15 +6,18 @@ using Application.Features.Auths.Commands.ResetPassword;
 using Application.Features.Auths.Commands.SendVerificationCode;
 using Application.Features.Auths.Commands.VerifyCodeAndRegister;
 using Application.Features.Auths.Dtos;
+using Application.Services.Repositories;
 using Google.Apis.Auth;
 using MediatR;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.EntityFrameworkCore;
 using Persistence.Contexts;
+using Core.Security;
 using Core.Security.JWT;
+using EvArkadasim.API.Security;
 using Domain.Entities;
 using System.Security.Cryptography;
 using System.IdentityModel.Tokens.Jwt;
@@ -32,51 +35,54 @@ namespace EvArkadasim.API.Controllers
         private readonly AppDbContext _dbContext;
         private readonly ITokenHelper _tokenHelper;
         private static readonly HttpClient _httpClient = new HttpClient();
-        private static readonly object _codeLimitLock = new();
-        private const int MaxCodeAttempts = 5;
-        private readonly IMemoryCache _cache;
+        private readonly SignInThrottle _throttle;
+        private readonly IVerificationCodeRepository _verificationCodes;
 
         public AuthController(
             IMediator mediator,
             IConfiguration configuration,
             AppDbContext dbContext,
             ITokenHelper tokenHelper,
-            IMemoryCache cache)
+            SignInThrottle throttle,
+            IVerificationCodeRepository verificationCodes)
         {
             _mediator = mediator;
             _configuration = configuration;
             _dbContext = dbContext;
             _tokenHelper = tokenHelper;
-            _cache = cache;
+            _throttle = throttle;
+            _verificationCodes = verificationCodes;
         }
 
         // A) Sadece kod doğrulama (reset akışı için)
         [HttpPost("VerifyCodeForReset")]
+        [EnableRateLimiting(RateLimits.SignIn)]
         public async Task<IActionResult> VerifyCodeForReset(
             [FromBody] VerifyCodeRequestDto dto)
         {
             var cmd = new VerifyCodeAndRegisterCommand
             {
-                Email = dto.Email?.Trim() ?? string.Empty,
+                Email = EmailAddresses.Normalize(dto.Email),
                 Code = dto.Code?.Trim() ?? string.Empty,
                 FullName = null!,     // handler’da fullname==null ise bu kod akışına girer
                 Password = string.Empty
             };
-            if (!TryBeginCodeAttempt(cmd.Email))
-                return CodeAttemptsExceeded();
+            if (!_throttle.TryBeginCode(cmd.Email))
+                return await CodeAttemptsExceededAsync(cmd.Email);
             var res = await _mediator.Send(cmd);
-            ClearCodeAttempts(cmd.Email);
+            _throttle.CodeAccepted(cmd.Email);
             return Ok(res);
         }
 
         // B) Kayıt veya kodla kayıt akışı
         [HttpPost("VerifyCodeAndRegister")]
+        [EnableRateLimiting(RateLimits.SignIn)]
         public async Task<IActionResult> VerifyCodeAndRegister(
             [FromBody] VerifyCodeAndRegisterRequestDto dto)
         {
             var cmd = new VerifyCodeAndRegisterCommand
             {
-                Email = dto.Email?.Trim() ?? string.Empty,
+                Email = EmailAddresses.Normalize(dto.Email),
                 Code = dto.Code?.Trim() ?? string.Empty,
                 FullName = dto.FullName?.Trim(),
                 Password = dto.Password,
@@ -84,11 +90,11 @@ namespace EvArkadasim.API.Controllers
             };
             // Deneme sınırı yalnızca doğrulama kodu akışında uygulanır
             var usesCode = string.IsNullOrEmpty(cmd.InvitationToken);
-            if (usesCode && !TryBeginCodeAttempt(cmd.Email))
-                return CodeAttemptsExceeded();
+            if (usesCode && !_throttle.TryBeginCode(cmd.Email))
+                return await CodeAttemptsExceededAsync(cmd.Email);
             var res = await _mediator.Send(cmd);
             if (usesCode)
-                ClearCodeAttempts(cmd.Email);
+                _throttle.CodeAccepted(cmd.Email);
             if (res.Id.HasValue && !string.IsNullOrWhiteSpace(res.Token))
             {
                 var refreshToken = CreateRefreshToken(res.Id.Value);
@@ -101,37 +107,34 @@ namespace EvArkadasim.API.Controllers
 
         // C) Şifre sıfırlama (yeni şifreyi set eder)
         [HttpPost("ResetPassword")]
+        [EnableRateLimiting(RateLimits.SignIn)]
         public async Task<IActionResult> ResetPassword(
             [FromBody] ResetPasswordRequestDto dto)
         {
             var cmd = new ResetPasswordCommand
             {
-                Email = dto.Email?.Trim() ?? string.Empty,
+                Email = EmailAddresses.Normalize(dto.Email),
                 Code = dto.Code?.Trim() ?? string.Empty,
                 NewPassword = dto.NewPassword
             };
-            if (!TryBeginCodeAttempt(cmd.Email))
-                return CodeAttemptsExceeded();
+            if (!_throttle.TryBeginCode(cmd.Email))
+                return await CodeAttemptsExceededAsync(cmd.Email);
             var res = await _mediator.Send(cmd);
-            ClearCodeAttempts(cmd.Email);
+            _throttle.CodeAccepted(cmd.Email);
             // Şifre değişince açık oturumlar kapatılır
             await RevokeRefreshTokensByEmailAsync(cmd.Email);
             return Ok(res);
         }
 
         [HttpPost("SendVerificationCode")]
+        [EnableRateLimiting(RateLimits.PublicMail)]
         public async Task<IActionResult> SendVerificationCode(
     [FromBody] SendVerificationCodeRequestDto dto)
         {
-            var email = dto.Email?.Trim() ?? string.Empty;
-            var sendKey = $"code-send:{email.ToLowerInvariant()}";
-            lock (_codeLimitLock)
-            {
-                if (_cache.TryGetValue(sendKey, out _))
-                    return StatusCode(StatusCodes.Status429TooManyRequests,
-                        new { message = "Yeni kod istemek için 60 saniye beklemelisin." });
-                _cache.Set(sendKey, true, TimeSpan.FromSeconds(60));
-            }
+            var email = EmailAddresses.Normalize(dto.Email);
+            if (!_throttle.TryBeginCodeSend(email))
+                return StatusCode(StatusCodes.Status429TooManyRequests,
+                    new { message = "Yeni kod istemek için 60 saniye beklemelisin." });
 
             try
             {
@@ -146,21 +149,29 @@ namespace EvArkadasim.API.Controllers
             catch
             {
                 // Kod gönderilemediyse kullanıcı beklemeden tekrar deneyebilsin
-                _cache.Remove(sendKey);
+                _throttle.CodeSendFailed(email);
                 throw;
             }
         }
 
         [HttpPost("Login")]
+        [EnableRateLimiting(RateLimits.SignIn)]
         public async Task<IActionResult> Login([FromBody] LoginRequestDto dto)
         {
+            var email = EmailAddresses.Normalize(dto.Email);
+            var client = RateLimits.Client(HttpContext);
+            if (!_throttle.TryBeginLogin(email, client))
+                return StatusCode(StatusCodes.Status429TooManyRequests,
+                    new { message = "Çok fazla hatalı giriş denemesi yapıldı. 15 dakika sonra tekrar dene ya da şifreni yenile." });
+
             try
             {
                 var result = await _mediator.Send(new LoginCommand
                 {
-                    Email = dto.Email?.Trim() ?? string.Empty,
+                    Email = email,
                     Password = dto.Password
                 });
+                _throttle.LoginSucceeded(email, client);
                 return Ok(await AttachRefreshTokenAsync(result));
             }
             catch (UnauthorizedAccessException ex)
@@ -170,6 +181,7 @@ namespace EvArkadasim.API.Controllers
         }
 
         [HttpPost("GoogleLogin")]
+        [EnableRateLimiting(RateLimits.SignIn)]
         public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginRequestDto dto)
         {
             if (string.IsNullOrWhiteSpace(dto.IdToken))
@@ -219,6 +231,7 @@ namespace EvArkadasim.API.Controllers
         }
 
         [HttpPost("AppleLogin")]
+        [EnableRateLimiting(RateLimits.SignIn)]
         public async Task<IActionResult> AppleLogin([FromBody] AppleLoginRequestDto dto)
         {
             if (string.IsNullOrWhiteSpace(dto.IdentityToken))
@@ -351,26 +364,13 @@ namespace EvArkadasim.API.Controllers
             );
         }
 
-        // Deneme sayılır ve kilitlenir; başarıda sayaç sıfırlanır (paralel denemelere karşı önce sayılır)
-        private bool TryBeginCodeAttempt(string email)
+        // Sınır dolunca bekleyen kod da silinir; tahmin edilen kod sonradan işe yaramaz.
+        private async Task<IActionResult> CodeAttemptsExceededAsync(string email)
         {
-            var key = $"code-attempt:{email.ToLowerInvariant()}";
-            lock (_codeLimitLock)
-            {
-                var attempts = _cache.TryGetValue(key, out int current) ? current : 0;
-                if (attempts >= MaxCodeAttempts)
-                    return false;
-                _cache.Set(key, attempts + 1, TimeSpan.FromMinutes(15));
-                return true;
-            }
+            await _verificationCodes.DeleteByEmailAsync(email);
+            return StatusCode(StatusCodes.Status429TooManyRequests,
+                new { message = "Çok fazla hatalı kod denemesi yapıldı. 15 dakika sonra yeni kod isteyip tekrar dene." });
         }
-
-        private void ClearCodeAttempts(string email) =>
-            _cache.Remove($"code-attempt:{email.ToLowerInvariant()}");
-
-        private IActionResult CodeAttemptsExceeded() =>
-            StatusCode(StatusCodes.Status429TooManyRequests,
-                new { message = "Çok fazla hatalı kod denemesi yapıldı. 15 dakika sonra tekrar dene." });
 
         private Task<int> RevokeRefreshTokensByEmailAsync(string email) =>
             _dbContext.RefreshTokens
