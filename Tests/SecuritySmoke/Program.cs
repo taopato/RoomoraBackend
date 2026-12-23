@@ -3,7 +3,9 @@ using System.Text;
 using Core.Security;
 using Core.Security.Hashing;
 using EvArkadasim.API.Security;
+using EvArkadasim.API.Services.Receipts;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 
 // Harmanlamanın eşit saydığı yazılışlar tek adrese iner ya da reddedilir
 Assert(EmailAddresses.TryNormalize(" Victim@GMAIL.com ") == "victim@gmail.com", "büyük harf ve boşluk");
@@ -42,9 +44,33 @@ throttle.LoginSucceeded("a@x.com", "2.2.2.2");
 accepted = Enumerable.Range(0, 200).Count(i => throttle.TryBeginLogin("a@x.com", $"3.3.3.{i}"));
 Assert(accepted == SignInThrottle.MaxLoginAttemptsPerAccount - SignInThrottle.MaxLoginAttemptsPerClient - 1, "dağıtık deneme");
 
+// Fiş görüntüsü depodaki ayarlarla yalnız kendi okuma servisimize gider; okunamasa da dışarı çıkmaz
+var settings = new ConfigurationBuilder()
+    .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"))
+    .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.Production.json"))
+    .Build();
+var ocrHost = new Uri(settings["ReceiptOcr:PythonServiceUrl"]!).Host;
+foreach (var ocrStatus in new[] { System.Net.HttpStatusCode.OK, System.Net.HttpStatusCode.ServiceUnavailable })
+{
+    var hosts = new List<string>();
+    using var http = new HttpClient(new RecordingHandler(hosts, ocrStatus));
+    var receipt = await new ReceiptOcrService(http, settings).ExtractAsync(new MemoryStream([1, 2, 3]), "fis.jpg");
+    Assert(hosts.Count > 0 && hosts.All(host => host == ocrHost), "fiş dışarı gitti: " + string.Join(", ", hosts));
+    Assert(receipt.Items.Count == 0 && receipt.TotalAmount is null, "okunamayan fiş boş döner");
+}
+
 Console.WriteLine("Security smoke tests passed.");
 
 static void Assert(bool condition, string message)
 {
     if (!condition) throw new Exception(message);
+}
+
+sealed class RecordingHandler(List<string> hosts, System.Net.HttpStatusCode status) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        hosts.Add(request.RequestUri!.Host);
+        return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent("{\"raw_text\":\"\",\"items\":[]}", Encoding.UTF8, "application/json") });
+    }
 }
