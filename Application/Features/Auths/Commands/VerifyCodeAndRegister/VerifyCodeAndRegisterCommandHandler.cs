@@ -146,7 +146,7 @@ namespace Application.Features.Auths.Commands.VerifyCodeAndRegister
             {
                 IsSuccess = true,
                 Message = joinedHouseId.HasValue
-                    ? $"Kullanıcı başarıyla kaydedildi ve eve eklendi."
+                    ? $"Kullanıcı başarıyla kaydedildi ve gruba eklendi."
                     : "Kullanici basariyla kaydedildi.",
                 Id = user.Id,
                 Email = user.Email,
