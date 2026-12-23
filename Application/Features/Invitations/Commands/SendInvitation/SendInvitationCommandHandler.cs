@@ -2,10 +2,12 @@ using Application.Features.Invitations.Dtos;
 using Application.Common.Email;
 using Application.Services.Repositories;
 using Core.Interfaces;
+using Core.Security;
 using Core.Utilities.Results;
 using Domain.Entities;
 using MediatR;
 using Microsoft.Extensions.Configuration;
+using System.Security.Cryptography;
 
 namespace Application.Features.Invitations.Commands.SendInvitation
 {
@@ -27,12 +29,13 @@ namespace Application.Features.Invitations.Commands.SendInvitation
 
         public async Task<Response<SendInvitationResponseDto>> Handle(SendInvitationCommand request, CancellationToken cancellationToken)
         {
-            var token = Guid.NewGuid().ToString("N")[..16].ToUpper();
+            var email = EmailAddresses.Normalize(request.Email);
+            var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
             var expiresAt = DateTime.UtcNow.AddDays(7);
 
             var invitation = new Invitation
             {
-                Email = request.Email,
+                Email = email,
                 HouseId = request.HouseId,
                 Token = token,
                 SentAt = DateTime.UtcNow,
@@ -42,10 +45,10 @@ namespace Application.Features.Invitations.Commands.SendInvitation
 
             await _invitationRepository.AddAsync(invitation);
 
-            var inviteLink = $"{_webBaseUrl}/davetiye-kabul?token={token}&houseId={request.HouseId}&email={Uri.EscapeDataString(request.Email)}";
+            var inviteLink = $"{_webBaseUrl}/davetiye-kabul?token={token}&houseId={request.HouseId}&email={Uri.EscapeDataString(email)}";
 
             await _mailService.SendEmailAsync(
-                request.Email,
+                email,
                 "Roomora ev davetin",
                 RoomoraEmailTemplate.Invitation(inviteLink, expiresAt));
 

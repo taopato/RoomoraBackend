@@ -1,3 +1,5 @@
+using EvArkadasim.API.Security;
+using Microsoft.AspNetCore.RateLimiting;
 using Application.Features.Users.Commands.UpdateProfile;
 using Application.Services.Repositories;
 using Application.Services.Accounts;
@@ -63,6 +65,7 @@ namespace WebAPI.Controllers
         }
 
         [HttpPost("{userId:int}/ProfileImage")]
+        [EnableRateLimiting(RateLimits.Upload)]
         [Authorize]
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(8_000_000)]

@@ -3,6 +3,7 @@ using MediatR;
 using Application.Features.Auths.Dtos;
 using Application.Features.Invitations;
 using Application.Services.Repositories;
+using Core.Security;
 using Core.Security.Hashing;
 using Core.Security.JWT;
 using Domain.Entities;
@@ -36,6 +37,8 @@ namespace Application.Features.Auths.Commands.VerifyCodeAndRegister
             VerifyCodeAndRegisterCommand request,
             CancellationToken cancellationToken)
         {
+            request.Email = EmailAddresses.Normalize(request.Email);
+
             // 1) Davet tokenı ile gelen kayıt mı? (InvitationToken varsa doğrudan kayıt, kod gerekmez)
             Invitation? invitation = null;
             bool isInvitationFlow = !string.IsNullOrEmpty(request.InvitationToken);

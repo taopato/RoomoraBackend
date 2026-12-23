@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Application.Services.Repositories;
+using Core.Security;
 using Domain.Entities;
 using Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
@@ -29,7 +30,11 @@ namespace Persistence.Repositories
 
         public async Task<User?> GetByEmailAsync(string email)
         {
-            return await _context.Users.FirstOrDefaultAsync(x => x.Email == email && x.IsActive);
+            var normalized = EmailAddresses.TryNormalize(email);
+            if (normalized is null) return null;
+            var user = await _context.Users.FirstOrDefaultAsync(x => x.Email == normalized && x.IsActive);
+            // Harmanlama farklı yazılışları eşit sayabilir; kayıt gerçekten bu adresin olmalı.
+            return user is not null && EmailAddresses.TryNormalize(user.Email) == normalized ? user : null;
         }
 
         public async Task<User> AddAsync(User user)
