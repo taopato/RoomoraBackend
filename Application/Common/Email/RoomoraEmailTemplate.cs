@@ -36,11 +36,11 @@ public static class RoomoraEmailTemplate
     {
         var safeLink = WebUtility.HtmlEncode(inviteLink);
         return Build(
-            "Eve davet edildin",
+            "Gruba davet edildin",
             "Paylaşılan giderlerin kolay yolu",
             $"""
-            <p style="margin:0 0 10px;color:#203b53;font-size:17px;line-height:1.5;font-weight:700">Ev arkadaşların Roomora'da seni bekliyor.</p>
-            <p class="lead" style="margin:0 0 28px;color:#53677a;font-size:16px;line-height:1.7">Daveti kabul ederek ortak giderleri, faturaları ve ev notlarını tek bir yerde birlikte yönetebilirsin.</p>
+            <p style="margin:0 0 10px;color:#203b53;font-size:17px;line-height:1.5;font-weight:700">Arkadaşların Roomora'da seni bekliyor.</p>
+            <p class="lead" style="margin:0 0 28px;color:#53677a;font-size:16px;line-height:1.7">Daveti kabul ederek ortak giderleri, faturaları ve notları tek bir yerde birlikte yönetebilirsin.</p>
             {PrimaryButton(safeLink, "Daveti kabul et")}
             {InfoBox($"{expiresAt:dd.MM.yyyy} tarihine kadar geçerli", "Butona dokunduğunda Roomora uygulaması açılır ve davet bilgilerin güvenli şekilde aktarılır.")}
             <p style="margin:20px 0 0;color:#7b8998;font-size:12px;line-height:1.6;word-break:break-all">Buton açılmazsa bu bağlantıyı kullan:<br><a href="{safeLink}" style="color:#2f6fa8;text-decoration:underline">{safeLink}</a></p>
