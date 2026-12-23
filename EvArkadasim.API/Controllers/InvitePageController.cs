@@ -48,8 +48,8 @@ public class InvitePageController : ControllerBase
             $"S.browser_fallback_url={Uri.EscapeDataString(PlayStoreUrl)};end";
         var title = valid ? T("Roomora'da bir gruba davet edildin", "You're invited to a group on Roomora")
             : T("Bu davet linki eksik görünüyor", "This invitation link looks incomplete");
-        var description = T("Kira, fatura ve ortak harcamaları birlikte takip edin. Katılmak için dokun.",
-            "Track rent, bills and shared expenses together. Tap to join.");
+        var description = T("Ortak harcamaları birlikte takip edin. Katılmak için dokun.",
+            "Track shared expenses together. Tap to join.");
 
         var body = valid
             ? $"""
