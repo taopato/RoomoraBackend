@@ -19,7 +19,7 @@ namespace Application.Features.Payments.Queries.GetPendingPayments
         public string? DekontUrl { get; set; }
         public string Status { get; set; } = "Pending";
 
-        // 🔽 UI’nin beklediği ek alanlar:
+        // UI’nin beklediği ek alanlar:
         public int? ChargeId { get; set; }      // Hangi cycle için katkı
         public string? Type { get; set; }       // Rent | Electric | Internet | ...
         public string? Period { get; set; }     // "YYYY-MM"

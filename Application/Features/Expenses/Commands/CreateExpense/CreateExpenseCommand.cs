@@ -45,7 +45,7 @@ namespace Application.Features.Expenses.Commands.CreateExpense
         public string? Aciklama { get; set; }
         public string? Note { get; set; }
         public string? Description { get; set; }
-        // 🔸 Kategori (FE iki yoldan birini gönderebilir)
+        // Kategori (FE iki yoldan birini gönderebilir)
         public ExpenseCategory? Category { get; set; }
         public int? CategoryId { get; set; }
 

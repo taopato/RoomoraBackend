@@ -14,7 +14,7 @@ namespace Application.Services.Repositories
         Task<List<Expense>> GetListAsync();
         Task<Expense?> GetByIdAsync(int id);
         Task DeleteAsync(Expense entity);
-        Task<Expense> UpdateAsync(Expense entity); // ✅ Geri dönüş tipi Task<Expense>
+        Task<Expense> UpdateAsync(Expense entity); // Geri dönüş tipi Task<Expense>
         IQueryable<Expense> Query();
         Task SaveChangesAsync();
 

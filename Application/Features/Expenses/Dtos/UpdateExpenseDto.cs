@@ -17,7 +17,7 @@ namespace Application.Features.Expenses.Dtos
         // Şahsi kalemler yalnızca seçilen katılımcılara atanabilir.
         public List<PersonalExpenseDto> SahsiHarcamalar { get; set; } = new();
 
-        // 🔹 Not/Açıklama – FE farklı anahtarlar gönderebildiği için hepsini destekle
+        // Not/Açıklama – FE farklı anahtarlar gönderebildiği için hepsini destekle
         public string? Aciklama { get; set; }
         public string? Note { get; set; }
         public string? Description { get; set; }

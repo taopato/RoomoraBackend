@@ -15,7 +15,7 @@ namespace Persistence.Repositories
         public async Task<Share> AddAsync(Share entity)
         {
             var added = await _context.Shares.AddAsync(entity);
-            //await _context.SaveChangesAsync(); // ❌ Save burada değil
+            //await _context.SaveChangesAsync(); // Save burada değil
             return added.Entity;
         }
 

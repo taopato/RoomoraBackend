@@ -22,6 +22,16 @@ Fiş tarandığında API, OCR çıktısını düzenlenebilir fiş kalemleri olar
 
 [Fiş akışı](EvArkadasim.API/Controllers/ReceiptsController.cs) · [Harcama ve borç kayıtları](Application/Features/Expenses/Commands/CreateExpense/CreateExpenseCommandHandler.cs)
 
+## Kullanılanlar
+
+| Alan | Teknoloji |
+| --- | --- |
+| API | .NET 8, ASP.NET Core, Swagger |
+| Uygulama katmanı | MediatR ile CQRS, FluentValidation, AutoMapper |
+| Veri | Entity Framework Core 8, SQL Server |
+| Kimlik | JWT ve yenileme anahtarı, BCrypt, Google ve Apple ile giriş |
+| Yayın | Docker, GitHub Actions, blue-green dağıtım |
+
 ## Yerel geliştirme
 
 .NET 8 SDK, SQL Server ve Git gerekir. [Yerel yapılandırma örneğini](EvArkadasim.API/appsettings.Local.example.json) `EvArkadasim.API/appsettings.Local.json` olarak kopyalayın ve bağlantı, JWT, SMTP ve OCR ayarlarını ortamınıza göre doldurun.
@@ -45,6 +55,8 @@ docker compose -f compose.local.yml up --build
 dotnet run --project Tests/ShareAllocationSmoke
 dotnet run --project Tests/ReceiptPartsSmoke
 dotnet run --project Tests/ExpenseValidationSmoke
+dotnet run --project Tests/MealPlannerSmoke
+dotnet run --project Tests/SecuritySmoke
 ```
 
 Çalışan API üzerinde temel uçtan uca kontrol için [smoke-test.ps1](scripts/smoke-test.ps1) betiği test hesabı, kullanıcı kimliği ve ev kimliği alır. [Dağıtım kılavuzu](docs/DEPLOYMENT.md) veritabanı geçişlerini, blue-green dağıtımı, geri almayı ve yedeklemeyi açıklar.

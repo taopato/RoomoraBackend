@@ -18,7 +18,7 @@ namespace Application.Features.Expenses.Dtos
         public int KaydedenUserId { get; set; }
         public DateTime KayitTarihi { get; set; }
 
-        // 🔹 Plan/Taksit metadata (opsiyonel ama FE için faydalı)
+        // Plan/Taksit metadata (opsiyonel ama FE için faydalı)
         public int? ParentExpenseId { get; set; }
         public int? InstallmentIndex { get; set; }
         public int? InstallmentCount { get; set; }

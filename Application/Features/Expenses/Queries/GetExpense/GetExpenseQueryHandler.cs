@@ -27,7 +27,7 @@ namespace Application.Features.Expenses.Queries.GetExpense
             var e = await _repo.GetByIdAsync(request.ExpenseId)
                     ?? throw new KeyNotFoundException("Expense not found");
 
-            // 🔹 Soft-deleted ise görünmesin
+            // Soft-deleted ise görünmesin
             if (!e.IsActive)
                 throw new KeyNotFoundException("Expense not found");
 
@@ -62,7 +62,7 @@ namespace Application.Features.Expenses.Queries.GetExpense
             dto.OrtakHarcamaTutari = e.OrtakHarcamaTutari;
             dto.ShareUnits = ShareUnitAllocation.ReadStored(e.ParticipantsJson);
 
-            // 🔹 Notu description'a yansıt
+            // Notu description'a yansıt
             if (string.IsNullOrWhiteSpace(dto.Description))
                 dto.Description = e.Note ?? string.Empty;
 

@@ -20,7 +20,7 @@ namespace Persistence.Repositories
         public async Task<Expense> AddAsync(Expense expense)
         {
             var added = await _context.Set<Expense>().AddAsync(expense);
-            //await _context.SaveChangesAsync(); // ❌ Artık SaveChanges burada değil
+            //await _context.SaveChangesAsync(); // Artık SaveChanges burada değil
             return added.Entity;
         }
 

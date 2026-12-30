@@ -37,7 +37,7 @@ namespace Application.Features.Expenses.Queries.GetExpensesByHouse
             }
             foreach (var e in list)
             {
-                // 🔹 Soft-deleted olanları listeleme
+                // Soft-deleted olanları listeleme
                 if (!e.IsActive) continue;
 
                 var dto = ExpenseDtoMapper.ToListDto(e);
@@ -60,7 +60,7 @@ namespace Application.Features.Expenses.Queries.GetExpensesByHouse
                     .Where(part => part.Amount > 0)
                     .ToList();
 
-                // 🔹 Notu description'a yansıt
+                // Notu description'a yansıt
                 if (string.IsNullOrWhiteSpace(dto.Description))
                     dto.Description = e.Note ?? string.Empty;
 

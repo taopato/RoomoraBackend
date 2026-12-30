@@ -16,7 +16,7 @@ namespace Application.Features.Expenses.Dtos
         public string? Note { get; set; }
         public List<PersonalItemDto>? PersonalItems { get; set; } = new();
 
-        // ❌ default KALDIRILDI — enum’un 0 değeri neyse o gelir.
+        // default KALDIRILDI — enum’un 0 değeri neyse o gelir.
         public PaylasimTuru SplitPolicy { get; set; }
     }
 }
